@@ -47,16 +47,22 @@ values were set.
 | Comp, Comp 2/3, Comp 3/3 | Comp, Threshold, Ratio, Knee; Attack, Release, Makeup, Kind; Mix, Detector Oversampling | The compressor: where and how hard it works, its knee, how fast, the gain it gives back, Compressor or Limiter, the dry/wet mix, the detector's oversampling. Here on, -20 dB, 3:1, 10 ms, 150 ms, +3 dB. | ![Comp](images/omx-strip-480x320-stock-14-comp.png) ![Comp 2/3](images/omx-strip-480x320-stock-15-comp-2-3.png) |
 | Order | Order | The order the five stages run in: 0 is the console's own, input > filters > gate > EQ > comp; 1 to 119 every other order. | ![Order](images/omx-strip-480x320-stock-17-order.png) |
 
-On a V5 (800x480) the list fills the left of the screen:
+On a V5 (800x480) every controller is on the right (the V5's own layout, Auto) and the page list fills the left;
+with the vintage look the controllers are the Tk drawing of zynthian-sys's generated `config/ui-looks/vintage.sh`
+([docs/ui-looks.md](../../docs/ui-looks.md)):
 
-![The page list on a V5](images/omx-strip-800x480-stock-home.png)
+| | |
+|---|---|
+| ![The page list on a V5](images/omx-strip-800x480-z2-stock-home.png) | ![Gate on a V5, vintage look](images/omx-strip-800x480-z2-vintage-03-gate.png) |
 
 The pages of every omx plugin, how they are cut and named, and the plugins that show a curve, meters or a bar
 group, are in zynthian-ui's `docs/openmixer-panels-on-zynthian.md`.
 
 ## How these pictures were taken
 
-With zynthian-ui's lane/zynthian-panel-docs (the panel bound by the layout's `param`, `libomx-panel-render.so.1`),
-omx-clap-host 0.36.0 (a CLAP parameter named by its contract symbol), omx-panel 0.17.3 (one Easy page, the plugin's
-own) and omx-plugins 0.22.4, in a debian trixie container; the same run took 480x320 and 800x480, stock and vintage.
-An older pair shows a second Easy page marked `+`, `Gate: Gate - Gate Knee End` and `Trim d B`.
+Taken again 2026-11-29 with zynthian-ui's one-command capture tool, `tools/shots/capture.sh --snapshot
+"examples/channel-strip/004-Channel strip (omx-strip).zss"` (zynthian-ui#166), over zynthian-ui `openmixer` 12f18f8e:
+the snapshot loaded into a real plugin-hostd and every value read back. The image is debian trixie with the
+OpenMixer staging and devel channels: omx-panel 0.17.4 (staging), plugin-hostd 0.22.4, omx-clap-host 0.36.0 and
+omx-plugins 0.22.4 (an overlay of its debs: no channel carries `omx-plugins-clap` for amd64 yet). The same run took
+480x320 and 800x480, stock and vintage, knobs at the corners (`V4`) and on the right (`V5`).
