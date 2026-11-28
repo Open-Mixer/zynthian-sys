@@ -62,7 +62,8 @@ group, are in zynthian-ui's `docs/openmixer-panels-on-zynthian.md`.
 
 Taken again 2026-11-29 with zynthian-ui's one-command capture tool, `tools/shots/capture.sh --snapshot
 "examples/channel-strip/004-Channel strip (omx-strip).zss"` (zynthian-ui#166), over zynthian-ui `openmixer` 12f18f8e:
-the snapshot loaded into a real plugin-hostd and every value read back. The image is debian trixie with the
-OpenMixer staging and devel channels: omx-panel 0.17.4 (staging), plugin-hostd 0.22.4, omx-clap-host 0.36.0 and
-omx-plugins 0.22.4 (an overlay of its debs: no channel carries `omx-plugins-clap` for amd64 yet). The same run took
-480x320 and 800x480, stock and vintage, knobs at the corners (`V4`) and on the right (`V5`).
+the snapshot loaded into a real plugin-hostd and every value read back. The image is debian trixie with the OpenMixer
+staging and devel channels: omx-panel 0.17.4 (staging), plugin-hostd 0.22.4, omx-clap-host 0.36.0 and omx-plugins
+0.22.4 (an overlay of its debs: no channel carries `omx-plugins-clap` for amd64 yet); the image's whole package list,
+overlay included, is zynthian-ui `docs/openmixer-panels-on-zynthian.md`, "How the pictures are made". The same run
+took 480x320 and 800x480, stock and vintage, knobs at the corners (`V4`) and on the right (`V5`).
