@@ -60,10 +60,10 @@ group, are in zynthian-ui's `docs/openmixer-panels-on-zynthian.md`.
 
 ## How these pictures were taken
 
-Taken again 2026-11-29 with zynthian-ui's one-command capture tool, `tools/shots/capture.sh --snapshot
-"examples/channel-strip/004-Channel strip (omx-strip).zss"` (zynthian-ui#166), over zynthian-ui `openmixer` 12f18f8e:
-the snapshot loaded into a real plugin-hostd and every value read back. The image is debian trixie with the OpenMixer
-staging and devel channels: omx-panel 0.17.4 (staging), plugin-hostd 0.22.4, omx-clap-host 0.36.0 and omx-plugins
-0.22.4 (an overlay of its debs: no channel carries `omx-plugins-clap` for amd64 yet); the image's whole package list,
-overlay included, is zynthian-ui `docs/openmixer-panels-on-zynthian.md`, "How the pictures are made". The same run
+Taken again 2026-11-30 with zynthian-ui's `tools/shots/docs-set.sh` (its strip set: `capture.sh --snapshot
+"examples/channel-strip/004-Channel strip (omx-strip).zss"`), over zynthian-ui `openmixer` 9734e23c (no word broken,
+#193; the vintage knob whole, #192): the snapshot loaded into a real plugin-hostd and every value read back. The image
+is debian trixie with the OpenMixer staging and devel channels: omx-panel 0.17.5, plugin-hostd 0.23.2, omx-clap-host
+0.37.0, omx-plugins-clap 0.22.5, no overlay; the whole table is zynthian-ui `docs/openmixer-panels-on-zynthian.md`,
+"How the pictures are made". 13 of the 15 pictures came out byte for byte as before. The same run
 took 480x320 and 800x480, stock and vintage, knobs at the corners (`V4`) and on the right (`V5`).
