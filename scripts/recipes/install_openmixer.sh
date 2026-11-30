@@ -267,19 +267,17 @@ if [ -f "$PHD_CONF" ] && grep -q '^[[:space:]]*pin_file\([[:space:]]\|$\)' "$PHD
 	phd_changed=1
 fi
 
-# The pin file must exist for plugin-hostd to start: empty until the first sync.
-# Not a step done once: it is put back at every boot and every run.
+# The pin file is gone: plugin-hostd reads the store and plugin-qualify 0.23
+# writes no pin file. What an older run put there is removed (an empty file
+# and its tmpfiles line). Not a step done once: a restored backup is put right.
 TMPFILES_CONF=/etc/tmpfiles.d/omx-qualified-pins.conf
-if command -v plugin-hostd >/dev/null; then
-	if ! cmp -s "$ZYNTHIAN_SYS_DIR/etc/tmpfiles.d/omx-qualified-pins.conf" "$TMPFILES_CONF"; then
-		mkdir -p /etc/tmpfiles.d
-		cp "$ZYNTHIAN_SYS_DIR/etc/tmpfiles.d/omx-qualified-pins.conf" "$TMPFILES_CONF"
-		change "wrote $TMPFILES_CONF"
-	fi
-	if [ ! -e /var/lib/omx/qualified.pins ]; then
-		systemd-tmpfiles --create "$TMPFILES_CONF"
-		change "created an empty /var/lib/omx/qualified.pins"
-	fi
+if [ -e "$TMPFILES_CONF" ]; then
+	rm -f "$TMPFILES_CONF"
+	change "removed $TMPFILES_CONF: nothing reads a pin file"
+fi
+if [ -f /var/lib/omx/qualified.pins ]; then
+	rm -f /var/lib/omx/qualified.pins
+	change "removed /var/lib/omx/qualified.pins: the pins are the qualification store's"
 fi
 
 # qualify.conf: Zynthian's directories, unless the file already holds settings
@@ -295,6 +293,16 @@ if ! is_done qualify-conf && is_installed plugin-qualify; then
 		change "wrote Zynthian's plugin directories to $QUALIFY_CONF"
 	fi
 	mark_done qualify-conf
+fi
+
+# qualify.conf: plugin-qualify 0.23 refuses pin_file, hostd_port and
+# hostd_feedback_port (the sync writes the store and sends the daemon nothing),
+# so a device's qualify.conf naming one would stop every sync. Each such line
+# is kept as a comment. Not a step done once: a restored backup is put right.
+SYNC_GONE='pin_file\|hostd_port\|hostd_feedback_port'
+if [ -f "$QUALIFY_CONF" ] && grep -q "^[[:space:]]*\($SYNC_GONE\)\([[:space:]]\|\$\)" "$QUALIFY_CONF"; then
+	sed -i "s/^[[:space:]]*\(\($SYNC_GONE\)\([[:space:]].*\)\{0,1\}\)\$/# \1  (plugin-qualify 0.23 refuses it: the sync writes the qualification store)/" "$QUALIFY_CONF"
+	change "pin_file/hostd_port taken out of $QUALIFY_CONF: plugin-qualify-sync writes the qualification store"
 fi
 
 # Zynthian's plugin directories in plugin-hostd.conf, and qualify.conf naming
