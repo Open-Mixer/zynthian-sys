@@ -3,9 +3,11 @@
 # The packages config/openmixer-packages lists install from the channel and
 # carry what zynthian-ui imports at its start: plugin-hostd's Python client
 # (plugin_hostd_protocol) and omx-contract's readers (omx_contract.scale,
-# omx_contract.catalog). The recipe and the install check read that one
-# list. The channel is added as the recipe adds it: the openmixer-release
-# that scripts/omx-fetch-release.sh checks against the pinned archive key.
+# omx_contract.catalog), and the control-surface libraries its Mackie Control
+# driver loads (libsurface-mackie.so.0 over libmackie, libsurface-diginet.so.0
+# over libdiginet). The recipe and the install check read that one list.
+# The channel is added as the recipe adds it: the openmixer-release that
+# scripts/omx-fetch-release.sh checks against the pinned archive key.
 #
 # Container only: it installs packages. Needs debian:trixie, root, gnupg,
 # gpgv, curl and ca-certificates:
@@ -50,6 +52,11 @@ dpkg-query -W $packages python3-plugin-hostd-protocol 2>/dev/null | sed 's/^/   
 check "python3 -c 'import plugin_hostd_protocol'" python3 -c 'import plugin_hostd_protocol'
 check "its Protocol reads the installed table" python3 -c 'import plugin_hostd_protocol; plugin_hostd_protocol.Protocol()'
 check "python3 -c 'import omx_contract.scale, omx_contract.catalog'" python3 -c 'import omx_contract.scale, omx_contract.catalog'
+# what zynthian-ui's Mackie Control driver loads through ctypes, by the sonames it names
+for so in libsurface.so.0 libsurface-mackie.so.0 libsurface-diginet.so.0; do
+	check "python3 ctypes loads $so" python3 -c "import ctypes; ctypes.CDLL('$so')"
+done
+check "libsurface-mackie.so.0 exports surface_mackie_open" python3 -c "import ctypes; ctypes.CDLL('libsurface-mackie.so.0').surface_mackie_open"
 
 [ "$fails" = 0 ] && echo "-- all checks passed" || echo "-- $fails checks failed"
 [ "$fails" = 0 ]
