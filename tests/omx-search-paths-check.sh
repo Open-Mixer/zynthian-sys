@@ -35,8 +35,8 @@ setup() {
 	lv2_extra /zynthian/zynthian-my-data/plugins/lv2:/opt/mine/lv2
 	clap_path /usr/lib/clap
 	clap_extra /opt/mine/clap
-	pin_file /var/lib/omx/qualified.pins
-	hostd_port 0
+	descriptor_dir /var/lib/omx/descriptors
+	state_file /var/lib/omx/qualify-sync.json
 	EOF
 }
 run() {
@@ -55,7 +55,7 @@ check "qualify.conf: hostd_conf names plugin-hostd.conf, with no plugin-qualify 
 	test "$(conf "$work/d/qualify.conf" hostd_conf)" = "$work/d/plugin-hostd.conf"
 check "qualify.conf: its search path lines are left as they were" \
 	sh -c "[ -s '$work/search.before' ] && grep -E '$SEARCH_LINES' '$work/d/qualify.conf' | cmp -s '$work/search.before' -"
-check "qualify.conf: its other settings stay" test "$(conf "$work/d/qualify.conf" pin_file)" = /var/lib/omx/qualified.pins
+check "qualify.conf: its other settings stay" test "$(conf "$work/d/qualify.conf" descriptor_dir)" = /var/lib/omx/descriptors
 check "plugin-hostd.conf: its other settings stay" test "$(conf "$work/d/plugin-hostd.conf" lv2_worker)" = omx-clap-host
 cp "$work/d/plugin-hostd.conf" "$work/phd.1"; cp "$work/d/qualify.conf" "$work/q.1"
 out=$(run)

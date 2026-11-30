@@ -96,8 +96,12 @@ assert_defaults() {
 	check "qualify.conf: hostd_conf is plugin-hostd.conf" test "$(conf "$QUALIFY_CONF" hostd_conf)" = "$PHD_CONF"
 	printf 'lv2_path %s\nclap_path %s\n' "$work/empty" "$work/empty" >"$work/phd.conf"
 	check "plugin-qualify-sync takes qualify.conf" plugin-qualify-sync --system --config "$QUALIFY_CONF" \
-		--hostd-conf "$work/phd.conf" --pin-file "$work/p.pins" \
-		--state-file "$work/s.json" --descriptor-dir "$work/d" --hostd-port 0 --host-class rpi5
+		--hostd-conf "$work/phd.conf" \
+		--state-file "$work/s.json" --descriptor-dir "$work/d" --host-class rpi5
+	check "qualify.conf: no pin_file, hostd_port or hostd_feedback_port (plugin-qualify 0.23 refuses them; the pins are the store's)" \
+		sh -c "! grep -qE '^[[:space:]]*(pin_file|hostd_port|hostd_feedback_port)([[:space:]]|\$)' '$QUALIFY_CONF'"
+	check "no pin file and no tmpfiles line for one" \
+		sh -c '! [ -e /var/lib/omx/qualified.pins ] && ! [ -e /etc/tmpfiles.d/omx-qualified-pins.conf ]'
 	check "qualify.conf: no qualification_dir (plugin-qualify 0.21.2 refuses the key; the records are the store's)" \
 		test -z "$(conf "$QUALIFY_CONF" qualification_dir)"
 
@@ -195,13 +199,13 @@ assert_idempotent
 
 echo "== the image hook, scripts/omx_prequalify_image.sh"
 HOOK="$SYS_DIR/scripts/omx_prequalify_image.sh"
-before=$(sha256sum /var/lib/omx/qualified.pins)
+before=$(find /var/lib/omx -type f -exec sha256sum {} + 2>/dev/null | sort)
 "$HOOK" >"$work/hook.log" 2>&1
 rc=$?
 sed 's/^/   | /' "$work/hook.log"
 if [ "$(dpkg --print-architecture)" != arm64 ]; then
   check "it refuses to run on $(dpkg --print-architecture) (exit 2)" test "$rc" = 2
-  check "and writes nothing" test "$before" = "$(sha256sum /var/lib/omx/qualified.pins)"
+  check "and writes nothing" test "$before" = "$(find /var/lib/omx -type f -exec sha256sum {} + 2>/dev/null | sort)"
 else
   echo "   (arm64 machine: the refusal is not reachable here; the arm64 path is run below with the probes stubbed)"
 fi
@@ -215,18 +219,18 @@ chmod +x "$work/arm/bin/dpkg" "$work/arm/bin/uname"
 printf 'processor\t: 0\nCPU implementer\t: 0x41\n' >"$work/arm/cpuinfo"
 cp /usr/lib/clap/omx-drive.clap "$work/arm/clap/"
 printf '%s\n' "clap_path $work/arm/clap" "lv2_path $work/arm/lv2" >"$work/arm/plugin-hostd.conf"
-printf '%s\n' "hostd_conf $work/arm/plugin-hostd.conf" "pin_file $work/arm/qualified.pins" \
+printf '%s\n' "hostd_conf $work/arm/plugin-hostd.conf" \
 	"descriptor_dir $work/arm/descriptors" "host_class rpi5" \
 	"state_file $work/arm/qualify-sync.json" >"$work/arm/qualify.conf"
 PATH="$work/arm/bin:$PATH" CPUINFO="$work/arm/cpuinfo" QUALIFY_CONF="$work/arm/qualify.conf" "$HOOK" >"$work/hook.log" 2>&1
 rc=$?
 sed 's/^/   | /' "$work/hook.log"
 check "on arm64 it runs the sync (exit 0)" test "$rc" = 0
-check "it writes the pin of the CLAP to the pin file" grep -q 'omx-drive.clap' "$work/arm/qualified.pins"
+check "it writes no pin file (the pins are the store's)" test ! -e "$work/arm/qualified.pins"
 check "it writes a qualification record to the system scope's store" bash -c \
 	'plugin-qualification-db query --scope system --layer user --format clap --json --records | grep -q omx-drive'
 check "it writes the sync's state" test -s "$work/arm/qualify-sync.json"
-plugin-qualify-sync --system --config "$work/arm/qualify.conf" --hostd-port 0 >"$work/boot.log" 2>&1
+plugin-qualify-sync --system --config "$work/arm/qualify.conf" >"$work/boot.log" 2>&1
 check "the first boot's sync then qualifies nothing again" grep -q '^qualified 0, skipped 1,' "$work/boot.log"
 
 echo "-- $((checks - fails))/$checks checks passed"

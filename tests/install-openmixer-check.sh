@@ -34,7 +34,6 @@ stub dpkg-query 'case "$*" in *Status*) printf "install ok installed" ;; *jackd2
 stub apt-get 'echo "$*" >>"$APT_LOG"; exit 0'
 stub plugin-hostd 'exit 0'
 stub omx-clap-scan 'exit 0'
-stub systemd-tmpfiles 'exit 0'
 stub systemctl 'echo "$*" >>"$SYSTEMCTL_LOG"; case "$1" in is-enabled) echo disabled; exit 1 ;; esac'
 
 recipe() {
@@ -84,6 +83,22 @@ check "its other settings stay" test "$(conf "$work/config/plugin-hostd.conf" re
 check "the recipe says it" grep -q "pin_file" "$work/recipe.log"
 recipe
 check "a second run changes nothing more" test "$(grep -c '^# pin_file' "$work/config/plugin-hostd.conf")" = 1
+
+echo "== a qualify.conf naming pin_file or hostd_port: plugin-qualify 0.23 refuses them and no sync runs"
+fresh
+printf 'hostd_conf /zynthian/config/plugin-hostd.conf\npin_file /var/lib/omx/qualified.pins\ndescriptor_dir /var/lib/omx/descriptors\nhostd_port 5555\n' >"$work/qualify.conf"
+mkdir -p /var/lib/omx /etc/tmpfiles.d; : >/var/lib/omx/qualified.pins; : >/etc/tmpfiles.d/omx-qualified-pins.conf
+recipe
+check "config/qualify.conf names no pin_file and no hostd_port" \
+	test -z "$(conf "$SYS/config/qualify.conf" pin_file)$(conf "$SYS/config/qualify.conf" hostd_port)"
+check "the device's pin_file and hostd_port lines are taken out" \
+	test -z "$(conf "$work/qualify.conf" pin_file)$(conf "$work/qualify.conf" hostd_port)"
+check "and kept as comments saying why" test "$(grep -c '^# \(pin_file\|hostd_port\) .*refuses it' "$work/qualify.conf")" = 2
+check "its other settings stay" test "$(conf "$work/qualify.conf" descriptor_dir)" = /var/lib/omx/descriptors
+check "the old pin file and its tmpfiles line are removed" \
+	sh -c '! [ -e /var/lib/omx/qualified.pins ] && ! [ -e /etc/tmpfiles.d/omx-qualified-pins.conf ]'
+recipe
+check "a second run changes nothing more" test "$(grep -c '^# \(pin_file\|hostd_port\) ' "$work/qualify.conf")" = 2
 
 echo "== plugin-qualify installed: the sync units are enabled"
 fresh

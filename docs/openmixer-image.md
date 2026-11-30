@@ -94,7 +94,7 @@ Decided with this lane (zynthian-sys#27, 2026-11-24):
 - `tools/zynthian/image-first-boot-qemu.sh` boots the image under full emulation (with a generic arm64 kernel, since the
   image's own has no virtio block driver) to check the first boot's userland; the first boot on a Pi is checked by hand:
   the UI comes up, MOD-UI runs on plugin-hostd, a chain with an LV2 and a CLAP plugin sounds, and the qualification sync
-  has filled `/var/lib/omx/qualified.pins`.
+  has filled the system scope's qualification store (`/var/lib/omx/qualification/qualification.sqlite`).
 
 ## Publish it
 

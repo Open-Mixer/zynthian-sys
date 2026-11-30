@@ -7,8 +7,8 @@
 # For image builders, after setup_system_raspioslite_64bit_*.sh and before the
 # image is taken. It runs plugin-qualify-sync once, the way
 # plugin-qualify-sync.service does, and writes what the services read:
-# the pin file (/var/lib/omx/qualified.pins, plugin-hostd's pin_file), the
-# qualification records, the descriptors and the sync's state. It packages
+# the qualification records and pins (the system scope's store, which
+# plugin-hostd reads), the descriptors and the sync's state. It packages
 # nothing. The first boot of the image then finds every plugin recorded and
 # only checks that none changed.
 #
@@ -51,7 +51,7 @@ fi
 echo "Qualifying the plugins of this image (plugin-qualify-sync ${args[*]}) ..."
 start=$(date +%s)
 # The same priority as the service: the build machine stays usable
-nice -n 19 ionice -c 3 plugin-qualify-sync "${args[@]}" --hostd-port 0
+nice -n 19 ionice -c 3 plugin-qualify-sync "${args[@]}"
 rc=$?
 echo "Took $(($(date +%s) - start)) s, exit $rc"
 # What the services read, at the paths qualify.conf names
@@ -60,9 +60,8 @@ setting() {
 	v=$(sed -n "s/^$1[[:space:]]\{1,\}//p" "$QUALIFY_CONF" 2>/dev/null | tail -n 1)
 	echo "${v:-$2}"
 }
-for f in "$(setting pin_file /var/lib/omx/qualified.pins)" "$(setting state_file /var/lib/omx/qualify-sync.json)"; do
-	[ -f "$f" ] && echo "  $f ($(wc -l <"$f") lines)"
-done
+f=$(setting state_file /var/lib/omx/qualify-sync.json)
+[ -f "$f" ] && echo "  $f ($(wc -l <"$f") lines)"
 # the records are in the system scope's qualification store (plugin-db-qualification)
 store=/var/lib/omx/qualification/qualification.sqlite
 [ -f "$store" ] && echo "  $store ($(plugin-qualification-db query --scope system --layer user --json --records 2>/dev/null | wc -l) records)"
