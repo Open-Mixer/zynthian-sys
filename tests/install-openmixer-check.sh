@@ -72,6 +72,19 @@ check "the other lines of zynthian_envars.sh stay" grep -qx 'export LV2_PATH="/u
 check "the envars step is recorded" grep -qx envars "$work/config/openmixer-defaults"
 check "the report says mod-host was not restarted" grep -q "were not restarted" "$work/recipe.log"
 
+echo "== a config naming pin_file: plugin-hostd 0.22.5 and later refuse the line and do not start"
+fresh
+printf 'require_pins 1\npin_mode first-use\npin_file /var/lib/omx/qualified.pins\nstate_root /run/plugin-hostd\n' >"$work/config/plugin-hostd.conf"
+recipe
+check "config/plugin-hostd.conf names no pin_file" test -z "$(conf "$SYS/config/plugin-hostd.conf" pin_file)"
+check "the device's pin_file line is taken out" test -z "$(conf "$work/config/plugin-hostd.conf" pin_file)"
+check "and kept as a comment saying why" grep -q '^# pin_file /var/lib/omx/qualified.pins' "$work/config/plugin-hostd.conf"
+check "its other settings stay" test "$(conf "$work/config/plugin-hostd.conf" require_pins)" = 1 -a \
+	"$(conf "$work/config/plugin-hostd.conf" pin_mode)" = first-use
+check "the recipe says it" grep -q "pin_file" "$work/recipe.log"
+recipe
+check "a second run changes nothing more" test "$(grep -c '^# pin_file' "$work/config/plugin-hostd.conf")" = 1
+
 echo "== plugin-qualify installed: the sync units are enabled"
 fresh
 recipe
