@@ -256,6 +256,17 @@ if ! is_done hostd-conf && command -v plugin-hostd >/dev/null; then
 	mark_done hostd-conf
 fi
 
+# pin_file: plugin-hostd reads the pins from the qualification store and
+# refuses a settings line naming pin_file (plugin-hostd 0.22.5 and later), so a
+# device's plugin-hostd.conf that still names it would not start. The one
+# change made to a config that exists: the line is kept as a comment. Not a
+# step done once: a config restored from a backup is put right too.
+if [ -f "$PHD_CONF" ] && grep -q '^[[:space:]]*pin_file\([[:space:]]\|$\)' "$PHD_CONF"; then
+	sed -i 's/^[[:space:]]*\(pin_file\([[:space:]].*\)\{0,1\}\)$/# \1  (plugin-hostd reads the qualification store; it refuses pin_file)/' "$PHD_CONF"
+	change "pin_file taken out of $PHD_CONF: plugin-hostd reads the pins from the qualification store"
+	phd_changed=1
+fi
+
 # The pin file must exist for plugin-hostd to start: empty until the first sync.
 # Not a step done once: it is put back at every boot and every run.
 TMPFILES_CONF=/etc/tmpfiles.d/omx-qualified-pins.conf

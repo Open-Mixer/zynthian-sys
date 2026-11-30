@@ -101,23 +101,19 @@ assert_defaults() {
 	check "qualify.conf: no qualification_dir (plugin-qualify 0.21.2 refuses the key; the records are the store's)" \
 		test -z "$(conf "$QUALIFY_CONF" qualification_dir)"
 
-	# plugin-hostd.conf: pins required, first-use for what is not qualified yet, the sync's pin file
+	# plugin-hostd.conf: pins required, first-use for what is not qualified yet, the pins from the store
 	check "plugin-hostd.conf: require_pins 1" test "$(conf "$PHD_CONF" require_pins)" = 1
 	check "plugin-hostd.conf: pin_mode first-use" test "$(conf "$PHD_CONF" pin_mode)" = first-use
 	# a plugin the LV2 adapter refuses is reported, never handed to mod-host behind the user's back
 	check "plugin-hostd.conf: lv2_worker omx-clap-host, never auto" test "$(conf "$PHD_CONF" lv2_worker)" = omx-clap-host
 	check "config/plugin-hostd.conf: lv2_worker omx-clap-host" test "$(conf "$SYS_DIR/config/plugin-hostd.conf" lv2_worker)" = omx-clap-host
-	check "plugin-hostd.conf: pin_file is the sync's ($(conf "$QUALIFY_CONF" pin_file))" \
-		test -n "$(conf "$PHD_CONF" pin_file)" -a "$(conf "$PHD_CONF" pin_file)" = "$(conf "$QUALIFY_CONF" pin_file)"
+	# plugin-hostd reads the pins from the qualification store and refuses a pin_file line (0.22.5 and later)
+	check "plugin-hostd.conf: no pin_file" test -z "$(conf "$PHD_CONF" pin_file)"
 	check "plugin-hostd.conf: no qualification_dir (plugin-hostd-protocol 0.7.0 refuses the key)" \
 		test -z "$(conf "$PHD_CONF" qualification_dir)"
 	check "plugin-hostd.conf: descriptor_dir is the sync's" \
 		test "$(conf "$PHD_CONF" descriptor_dir)" = "$(conf "$QUALIFY_CONF" descriptor_dir)"
-	check "the pin file is there before the first sync" test -f "$(conf "$PHD_CONF" pin_file)"
-	check "plugin-hostd starts with it before the first sync" phd_starts
-	rm -f "$(conf "$PHD_CONF" pin_file)"
-	systemd-tmpfiles --create /etc/tmpfiles.d/omx-qualified-pins.conf 2>/dev/null
-	check "a boot puts a deleted pin file back (tmpfiles.d)" test -f "$(conf "$PHD_CONF" pin_file)"
+	check "plugin-hostd starts before the first sync" phd_starts
 
 	# envars, in the config and in the defaults a new config is made from
 	check "config: ZYNTHIAN_MODHOST_BACKEND=plugin-hostd" test "$(envar "$ENVARS" ZYNTHIAN_MODHOST_BACKEND)" = plugin-hostd
