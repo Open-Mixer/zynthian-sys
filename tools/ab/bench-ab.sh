@@ -21,7 +21,9 @@ BENCH=$1 OUT=$2 PASS=$3
 CARD=${CARD:-hw:M2} PERIODS=${PERIODS:-3} WINDOW=${WINDOW:-10}
 SCENARIOS=${SCENARIOS:-idle,cvc3,cvc8,cvc16,cvp8,cvp16,pianoteq,pedal7}
 HOSTS=${HOSTS:-H1,H2,H3,H4}
-mkdir -p "$OUT/docs-jack2" "$OUT/docs-pipewire" "$OUT/logs"
+DOCS=$OUT/docs-$PASS  # one set of documents per pass and stack: $DOCS-jack2, $DOCS-pipewire
+[ "$PASS" = wide ] && DOCS=$OUT/docs
+mkdir -p "$DOCS-jack2" "$DOCS-pipewire" "$OUT/logs"
 export HOME=/root
 set -a; . /zynthian/config/zynthian_envars.sh; set +a
 export CLAP_PATH=/usr/lib/clap
@@ -51,7 +53,7 @@ cells | while read -r rate frames dev; do
 		dev_args=()
 		[ "$dev" = card ] && dev_args=(--alsa "$CARD" --periods "$PERIODS")
 		echo "$(date -u +%FT%TZ) start $tag" >> "$OUT/progress"
-		"$BENCH/run.sh" --class rpi5 --out "$OUT/docs-$stack" --stack "$stack" --jack-priority 70 "${dev_args[@]}" \
+		"$BENCH/run.sh" --class rpi5 --out "$DOCS-$stack" --stack "$stack" --jack-priority 70 "${dev_args[@]}" \
 			--rates "$rate" --frames "$frames" --window "$WINDOW" "${extra[@]}" --logs "$OUT/logs/$tag" \
 			> "$OUT/$tag.log" 2>&1 < /dev/null
 		rc=$?
