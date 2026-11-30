@@ -4,6 +4,9 @@
 # carries omx-contract's readers it imports (omx_contract.scale, omx_contract.catalog). libomxdsp-view0 is
 # omx-dsp's meter view door the plugin panel draws its meters through, and omx-rta-read the reader of the RTA
 # spectrum under a curve: zynthian-ui loads each when it draws, and no package here depends on them (#56).
+# The control-surface libraries: libsurface-mackie0 (libsurface's motor-fader behaviour over libmackie's Mackie
+# Control codec) is what zynthian-ui's Mackie Control driver loads for an X-Touch or MCU; libsurface-diginet0
+# (over libdiginet) drives a Control|24. zynthian-ui loads them when a surface is connected; nothing depends on them.
 plugin-hostd
 omx-clap-host
 omx-plugins
@@ -13,3 +16,9 @@ python3-plugin-hostd-protocol
 python3-omx-contract
 libomxdsp-view0
 omx-rta-read
+libmackie0
+libsurface0
+libsurface-mackie0
+libdiginet0
+libdiginet-transport0
+libsurface-diginet0
