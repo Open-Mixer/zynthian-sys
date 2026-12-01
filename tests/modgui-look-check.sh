@@ -177,11 +177,11 @@ chmod +x "$T/bin/systemd-run"
 mkdir -p "$T/units" "$T/sysd"
 export SRUNS=$T/sruns UNITS=$T/units OMX_SYSTEMD_DIR=$T/sysd OMX_MODGUI_LOOK_LOCK=$T/look.lock
 : > "$SRUNS"; rm -f "$T/var/modgui-look.applied"; echo console > "$T/etc/modgui-look"; : > "$CALLS"
-t0=$(date +%s.%N)
+t0=$(date +%s%N)
 SYNC_SLEEP=3 sh -c "$HOOKCMD"; hrc=$?
-took=$(echo "$(date +%s.%N) - $t0" | bc)
+took=$(( ($(date +%s%N) - t0) / 1000000 ))   # milliseconds; no bc, which the CI image lacks
 check "the apt hook returns at once (under 1 s) while the sync would take 3 s, exit 0" \
-	bash -c '[ "$1" = 0 ] && [ "$(echo "$2 < 1" | bc)" = 1 ]' _ "$hrc" "$took"
+	test "$hrc" = 0 -a "$took" -lt 1000
 check "  ... and asked systemd-run exactly once" test "$(grep -c '^systemd-run' "$SRUNS")" = 1
 check "  ... low priority (Nice, idle CPU class) and --no-block" \
 	bash -c 'grep -q -- "--no-block" "$1" && grep -q "Nice=19" "$1" && grep -q "CPUSchedulingPolicy=idle" "$1"' _ "$SRUNS"
@@ -198,11 +198,11 @@ check "with the stamp current the hook starts nothing more" test "$(nsync)" = 1
 # without systemd (chroot, image build): detached under flock, apt still returns at once
 OMX_SYSTEMD_DIR=$T/nosystemd; export OMX_SYSTEMD_DIR
 : > "$CALLS"; : > "$SRUNS"; rm -f "$T/var/modgui-look.applied"
-t0=$(date +%s.%N)
+t0=$(date +%s%N)
 SYNC_SLEEP=3 sh -c "$HOOKCMD"; SYNC_SLEEP=3 sh -c "$HOOKCMD"
-took=$(echo "$(date +%s.%N) - $t0" | bc)
+took=$(( ($(date +%s%N) - t0) / 1000000 ))   # milliseconds; no bc, which the CI image lacks
 check "without systemd the hook still returns at once, and ran no systemd-run" \
-	bash -c '[ "$(echo "$1 < 1" | bc)" = 1 ] && [ "$(grep -c "^systemd-run" "$2")" = 0 ]' _ "$took" "$SRUNS"
+	test "$took" -lt 1000 -a "$(grep -c "^systemd-run" "$SRUNS")" = 0
 sleep 5
 check "  ... two hooks, one refresh (flock)" test "$(nsync)" = 1
 
