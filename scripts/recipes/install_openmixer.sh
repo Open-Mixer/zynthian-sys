@@ -24,7 +24,9 @@
 # - jackd2 from the OpenMixer channel, with the jack2 metadata fix, and the
 #   apt pin that keeps it (etc/apt/preferences.d/openmixer-jackd2);
 # - an apt hook that keeps the MOD GUI look chosen with
-#   sbin/omx-modgui-look.sh after a package update (omx-modgui-sync), and now.
+#   sbin/omx-modgui-look.sh after a package update (omx-modgui-sync), and now:
+#   in the background, never under dpkg's lock; the generated bundles in their
+#   own folder, which plugin-qualify-sync.path does not watch.
 # - omx-zynthian-gui, the GUIs of Zynthian's default plugins staged from the
 #   base by scripts/omx-zynthian-gui-build.sh, installed when it changes.
 # - the example snapshots (examples/*/NNN-*.zss: a guitar rack run by
@@ -45,6 +47,8 @@ DONE_FILE="$ZYNTHIAN_CONFIG_DIR/openmixer-defaults"
 PHD_CONF="$ZYNTHIAN_CONFIG_DIR/plugin-hostd.conf"
 QUALIFY_CONF=${QUALIFY_CONF:-/etc/omx/qualify.conf}
 SYNC_UNITS="plugin-qualify-sync.timer plugin-qualify-sync.path"
+# the directory that exists while systemd runs this system (sd_booted): absent in a chroot, an image build
+SYSTEMD_RUNNING=${OMX_SYSTEMD_DIR:-/run/systemd/system}
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 upgrade=0
@@ -308,11 +312,20 @@ fi
 
 # Zynthian's plugin directories in plugin-hostd.conf, and qualify.conf naming
 # it. Not a step done once: it follows LV2_PATH on every run.
+# The same run writes the folders plugin-qualify-sync.path watches (its zynthian.conf
+# drop-in: those directories without the generated bundles' folder, #76); systemd
+# reads a drop-in at a daemon-reload, and the path unit takes its folders when it starts.
 if [ -f "$PHD_CONF" ]; then
+	watch_written=0
 	while IFS= read -r line; do
 		[ -n "$line" ] && change "$line"
+		case "$line" in "watched folders written"*) watch_written=1 ;; esac
 	done < <(ZYNTHIAN_CONFIG_DIR="$ZYNTHIAN_CONFIG_DIR" PHD_CONF="$PHD_CONF" QUALIFY_CONF="$QUALIFY_CONF" \
 		"$ZYNTHIAN_SYS_DIR/sbin/omx-search-paths.sh")
+	if [ "$watch_written" = 1 ] && [ -d "$SYSTEMD_RUNNING" ]; then
+		systemctl daemon-reload && systemctl try-restart plugin-qualify-sync.path ||
+			note "plugin-qualify-sync.path still watches its old folders until the next boot"
+	fi
 fi
 
 # The sync's units: enabled, not started. The timer's first run is two
@@ -349,16 +362,16 @@ if ! is_done ui-look && [ -f "$ENVARS" ]; then
 fi
 
 # The MOD GUI look (sbin/omx-modgui-look.sh, /etc/omx/modgui-look): omx-plugins
-# ships no MOD GUI; omx-modgui-sync (omx-panel) writes the bundles in
-# /usr/local/lib/lv2 in the recorded look. After every dpkg run apt runs
-# --apply-background, which starts --apply apart (a systemd-run unit, idle
-# class, one at a time; flock'd and detached without systemd) and returns at
-# once: omx-modgui-sync takes hours on a Pi and must never run under dpkg's lock
-# (#75). --apply runs omx-modgui-sync when omx-plugins-lv2 changed (its plugins
-# come and go) and does nothing otherwise; the package's own bundles are never
-# written, and it never fails apt. The recipe's own --apply below stays in the
-# foreground: an image build has no apt lock to hold. Not a step done once: the hook names this
-# tree, and is put back at every run.
+# ships no MOD GUI; omx-modgui-sync (omx-panel) writes the bundles in the
+# recorded look, in the generated bundles' own folder (omx-modgui-look.sh --dir,
+# on LV2_PATH and not watched by plugin-qualify-sync.path, #76). After every
+# dpkg run apt runs --apply-background, which starts --apply apart (a
+# systemd-run unit, idle class, one at a time; flock'd and detached without
+# systemd) and returns at once: omx-modgui-sync takes hours on a Pi and must
+# never run under dpkg's lock (#75). --apply runs omx-modgui-sync when
+# omx-plugins-lv2 changed (its plugins come and go) and does nothing otherwise;
+# the package's own bundles are never written, and it never fails apt. Not a
+# step done once: the hook names this tree, and is put back at every run.
 APT_HOOK=${APT_HOOK:-/etc/apt/apt.conf.d/90omx-modgui-look}
 hook="DPkg::Post-Invoke { \"if [ -x $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh ]; then $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh --apply-background || true; fi\"; };"
 if [ "$(cat "$APT_HOOK" 2>/dev/null)" != "$hook" ]; then
@@ -368,7 +381,19 @@ if [ "$(cat "$APT_HOOK" 2>/dev/null)" != "$hook" ]; then
 		note "could not write $APT_HOOK: a package update leaves new omx-plugins without a MOD GUI until omx-modgui-sync runs"
 	fi
 fi
-if out=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --apply 2>&1); then
+# The generated bundles an older image wrote in /usr/local/lib/lv2 go to their
+# folder as they are: nothing is drawn again, and that folder stops changing.
+if out=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --migrate 2>&1); then
+	[ -n "$out" ] && change "$out"
+else
+	note "MOD GUI bundles not moved: $out"
+fi
+# Now: on a running system in the background too, as apt does it (an update of
+# the device must not wait hours either, and one refresh runs at a time); in an
+# image build (no systemd) here, so the image carries its MOD GUIs.
+if [ -d "$SYSTEMD_RUNNING" ]; then
+	"$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --apply-background
+elif out=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --apply 2>&1); then
 	case "$out" in *applied*) change "$out" ;; esac
 else
 	note "MOD GUI look: $out"

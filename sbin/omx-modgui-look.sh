@@ -13,6 +13,9 @@
 #                                running is left to finish, never doubled
 #   omx-modgui-look.sh --show    the recorded look, else the declared default
 #   omx-modgui-look.sh --list    the looks omx-panel declares, one per line
+#   omx-modgui-look.sh --dir     the folder of the generated bundles (below)
+#   omx-modgui-look.sh --migrate move the generated bundles an older image left
+#                                in /usr/local/lib/lv2 to that folder
 #
 # The looks, their default and the setting's name are omx-panel's
 # (schema/modgui-looks.json, `setting`); nothing here lists them. omx-plugins
@@ -30,13 +33,33 @@
 #                          (passed to omx-modgui-sync as MODGUI_LOOK_FILE)
 #   OMX_MODGUI_LOOK_STAMP  what was last applied  /var/lib/omx/modgui-look.applied
 #   OMX_PANEL_LOOKS        omx-panel's looks      /usr/share/omx-panel/schema/modgui-looks.json
-#   MODGUI_DIR             the bundles            omx-modgui-sync's: /usr/local/lib/lv2 for root
+#   MODGUI_DIR             the generated bundles  /var/lib/omx/generated-lv2
+#   OMX_MODGUI_OLD_DIRS    where they were, a ':' list  /usr/local/lib/lv2
+#   OMX_MODGUI_SYNC_LOCK   one sync at a time     /run/lock/omx-modgui-sync.lock
+#   LV2_PATH               the plugins            Zynthian's, from zynthian_envars.sh
+#
+# The generated bundles (omx-modgui-<name>.lv2 here, omx-complement-<bundle>.lv2
+# from omx-complement-sync) have a folder of their own, the one declared here
+# and nowhere else: it is on Zynthian's LV2_PATH (update_zynthian_sys.sh asks
+# --dir), so MOD-UI, jalv and plugin-hostd read it, and it is NOT one of the
+# folders plugin-qualify-sync.path watches (sbin/omx-search-paths.sh leaves it
+# out), so a bundle written here every few seconds for hours never keeps the
+# qualification from its minute of quiet (#76). /usr/local/lib/lv2, where they
+# were, is where plugins are installed.
+#
+# One sync at a time: every omx-modgui-sync started here holds the lock, and
+# omx-panel-sync.service holds the same one (its zynthian.conf drop-in). A sync
+# cut short costs nothing later: omx-modgui-sync leaves the bundles it made.
 #******************************************************************************
 
 LOOK_FILE=${OMX_MODGUI_LOOK_FILE:-/etc/omx/modgui-look}
 STAMP=${OMX_MODGUI_LOOK_STAMP:-/var/lib/omx/modgui-look.applied}
 LOOKS=${OMX_PANEL_LOOKS:-/usr/share/omx-panel/schema/modgui-looks.json}
 PKG=omx-plugins-lv2
+GENERATED=${MODGUI_DIR:-/var/lib/omx/generated-lv2}
+OLD_DIRS=${OMX_MODGUI_OLD_DIRS:-/usr/local/lib/lv2}
+SYNC_LOCK=${OMX_MODGUI_SYNC_LOCK:-/run/lock/omx-modgui-sync.lock}
+ENVARS=${ENVARS:-${ZYNTHIAN_CONFIG_DIR:-/zynthian/config}/zynthian_envars.sh}
 me=omx-modgui-look
 
 die() { echo "$me: $*" >&2; exit "${2:-1}"; }
@@ -54,8 +77,54 @@ print("\n".join(s) if isinstance(s, list) else s)' "$LOOKS" "$1" ||
 recorded() { [ -s "$LOOK_FILE" ] && head -n 1 "$LOOK_FILE"; }
 version() { dpkg-query -W -f='${Version}' "$PKG" 2>/dev/null; }
 
-# run_sync: omx-modgui-sync, reading the look from the setting's file (MODGUI_DIR passes through)
-run_sync() { MODGUI_LOOK_FILE=$LOOK_FILE omx-modgui-sync; }
+# locked <command>: the command holding the lock every sync of the generated bundles holds
+locked() {
+	command -v flock >/dev/null 2>&1 || { "$@"; return; }
+	( flock 9 && "$@" ) 9>"$SYNC_LOCK"
+}
+
+# migrate: the bundles our syncs generated (their marker says so) in a folder of OLD_DIRS go to
+# GENERATED, as they are: nothing is drawn again. One line when something moved.
+migrate() {
+	local old marker bundle n=0
+	local IFS=:
+	for old in $OLD_DIRS; do
+		[ -n "$old" ] && [ "$old" != "$GENERATED" ] || continue
+		for marker in "$old"/*.lv2/.omx-modgui-sync "$old"/*.lv2/.omx-complement-sync; do
+			[ -f "$marker" ] || continue
+			bundle=${marker%/*}
+			mkdir -p "$GENERATED" || return 1
+			if [ -e "$GENERATED/${bundle##*/}" ]; then rm -rf "$bundle"; else mv "$bundle" "$GENERATED/" || return 1; fi
+			n=$((n + 1))
+		done
+		[ "$n" = 0 ] || echo "$me: $n generated bundles moved from $old to $GENERATED"
+	done
+}
+
+# zynthian_lv2_path: $LV2_PATH, else the one zynthian_envars.sh exports (apt and a transient unit have neither)
+zynthian_lv2_path() {
+	[ -n "${LV2_PATH:-}" ] && { echo "$LV2_PATH"; return; }
+	sed -n "s/^export LV2_PATH=[\"']\{0,1\}\([^\"']*\).*/\1/p" "$ENVARS" 2>/dev/null | tail -n 1
+}
+
+# sync_now: what run_sync runs under the lock
+sync_now() {
+	local lv2
+	lv2=$(zynthian_lv2_path)
+	migrate >&2 || return 1
+	if [ -n "$lv2" ]; then
+		case ":$lv2:" in *":$GENERATED:"*) ;; *)
+			echo "$GENERATED is not on LV2_PATH ($lv2): nothing would read the bundles; run update_zynthian_sys.sh" >&2; return 1 ;;
+		esac
+		MODGUI_LOOK_FILE=$LOOK_FILE MODGUI_DIR=$GENERATED LV2_PATH=$lv2 omx-modgui-sync
+	else
+		MODGUI_LOOK_FILE=$LOOK_FILE MODGUI_DIR=$GENERATED omx-modgui-sync
+	fi
+}
+
+# run_sync: omx-modgui-sync, one at a time, reading the look from the setting's file, the plugins
+# from Zynthian's LV2_PATH and writing in GENERATED
+run_sync() { locked sync_now; }
 
 # set_look <look>: record <look>, then omx-modgui-sync; a failed sync puts the setting back
 set_look() {
@@ -96,6 +165,8 @@ apply_background() {
 case ${1:-} in
 --apply-background) apply_background ;;
 --list) setting values ;;
+--dir) echo "$GENERATED" ;;
+--migrate) locked migrate ;;
 --show) recorded || setting default ;;
 --apply)
 	look=$(recorded) || {

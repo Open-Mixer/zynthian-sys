@@ -183,8 +183,11 @@ elif [ ${MACHINE_HW_NAME} = "x86_64" ]; then
 	arch_libdir="x86_64-linux-gnu"
 fi
 # $ZYNTHIAN_MY_DATA_DIR/plugins/lv2 holds the user's plugins (config/qualify.conf
-# lists it too). The MOD GUIs made by omx-modgui-sync (omx-panel) go to /usr/local/lib/lv2, the third entry
-LV2_PATH="/usr/lib/lv2:/usr/lib/$arch_libdir/lv2:/usr/local/lib/lv2:/usr/local/lib/$arch_libdir/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2:$ZYNTHIAN_MY_DATA_DIR/plugins/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2"
+# lists it too). The bundles omx-panel's syncs generate (MOD GUIs, port groups) have a folder of their own, the
+# one sbin/omx-modgui-look.sh declares: on the list, so MOD-UI, jalv and plugin-hostd read it, and apart from
+# /usr/local/lib/lv2, where plugins are installed and plugin-qualify-sync.path watches (#76)
+OMX_GENERATED_LV2=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --dir)
+LV2_PATH="/usr/lib/lv2:/usr/lib/$arch_libdir/lv2:/usr/local/lib/lv2:/usr/local/lib/$arch_libdir/lv2:${OMX_GENERATED_LV2:+$OMX_GENERATED_LV2:}$ZYNTHIAN_PLUGINS_DIR/lv2:$ZYNTHIAN_MY_DATA_DIR/plugins/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2"
 LV2_PATH_ESC=${LV2_PATH//\//\\\/}
 sed -i -e "s/^export LV2_PATH\=.*$/export LV2_PATH=\"$LV2_PATH_ESC\"/" $ZYNTHIAN_CONFIG_DIR/zynthian_envars.sh
 
@@ -603,7 +606,7 @@ sed -i -e "s/#ZYNTHIAN_DIR#/$ZYNTHIAN_DIR_ESC/g" /etc/systemd/system/filebrowser
 sed -i -e "s/#ZYNTHIAN_SYS_DIR#/$ZYNTHIAN_SYS_DIR_ESC/g" /etc/systemd/system/filebrowser.service
 sed -i -e "s/#ZYNTHIAN_SW_DIR#/$ZYNTHIAN_SW_DIR_ESC/g" /etc/systemd/system/filebrowser.service
 
-sed -i -e "s/#LV2_PATH#/$LV2_PATH_ESC/g" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
+sed -i -e "s/#LV2_PATH#/$LV2_PATH_ESC/g" -e "s/#OMX_GENERATED_LV2#/${OMX_GENERATED_LV2//\//\\\/}/g" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
 sed -i -e "s/#ZYNTHIAN_SYS_DIR#/$ZYNTHIAN_SYS_DIR_ESC/g" /etc/systemd/system/plugin-qualify-sync.service.d/zynthian.conf
 
 # Reload Systemd scripts

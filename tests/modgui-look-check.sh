@@ -54,7 +54,7 @@ EOF
 cat > "$T/bin/omx-modgui-sync" <<'EOF'
 #!/bin/bash
 [ -n "${SYNC_SLEEP:-}" ] && sleep "$SYNC_SLEEP"
-echo "omx-modgui-sync $* MODGUI_LOOK_FILE=${MODGUI_LOOK_FILE:-} MODGUI_DIR=${MODGUI_DIR:-}" >> "$CALLS"
+echo "omx-modgui-sync $* MODGUI_LOOK_FILE=${MODGUI_LOOK_FILE:-} MODGUI_DIR=${MODGUI_DIR:-} LV2_PATH=${LV2_PATH:-}" >> "$CALLS"
 [ "${SYNC_FAIL:-}" = 1 ] && { echo "omx-modgui-sync: python3-lilv is not installed" >&2; exit 1; }
 look=$(head -n 1 "${MODGUI_LOOK_FILE:-/etc/omx/modgui-look}" 2>/dev/null)
 for n in a b c; do
@@ -82,7 +82,9 @@ chmod +x "$T/bin/omx-panel" "$T/bin/omx-modgui-sync" "$T/bin/dpkg-query"
 
 export PATH=$T/bin:$PATH CALLS=$T/calls LV2_DIR=$T/lv2 MODGUI_DIR=$T/modgui PKGVER=1.0 \
 	OMX_PANEL_LOOKS=$T/schema/modgui-looks.json OMX_MODGUI_LOOK_FILE=$T/etc/modgui-look \
-	OMX_MODGUI_LOOK_STAMP=$T/var/modgui-look.applied
+	OMX_MODGUI_LOOK_STAMP=$T/var/modgui-look.applied OMX_MODGUI_SYNC_LOCK=$T/sync.lock \
+	OMX_MODGUI_OLD_DIRS=$T/old ENVARS=$T/zynthian_envars.sh
+unset LV2_PATH
 run() { : > "$CALLS"; "$SCRIPT" "$@" > "$T/out" 2>&1; echo $? > "$T/rc"; }
 rc() { test "$(cat "$T/rc")" = "$1"; }
 looks() { cat "$T"/modgui/omx-modgui-{a,b,c}.lv2/look 2>/dev/null | tr '\n' ' '; }
@@ -101,7 +103,7 @@ run console
 check "setting console exits 0" rc 0
 check "  ... runs omx-modgui-sync once" test "$(nsync)" = 1
 check "  ... which reads the look from the recorded file (MODGUI_LOOK_FILE)" \
-	grep -q "^omx-modgui-sync  MODGUI_LOOK_FILE=$T/etc/modgui-look MODGUI_DIR=$T/modgui\$" "$CALLS"
+	grep -q "^omx-modgui-sync  MODGUI_LOOK_FILE=$T/etc/modgui-look MODGUI_DIR=$T/modgui LV2_PATH=\$" "$CALLS"
 check "  ... the MODGUI_DIR bundles wear console" test "$(looks)" = "console console console "
 check "  ... the package's own bundles in LV2_DIR are not written" untouched
 check "  ... and omx-panel modgui is never run on them" test "$(npanel)" = 0
@@ -203,6 +205,64 @@ check "without systemd the hook still returns at once, and ran no systemd-run" \
 	bash -c '[ "$(echo "$1 < 1" | bc)" = 1 ] && [ "$(grep -c "^systemd-run" "$2")" = 0 ]' _ "$took" "$SRUNS"
 sleep 5
 check "  ... two hooks, one refresh (flock)" test "$(nsync)" = 1
+
+# --- the generated bundles have a folder of their own, declared once (#76)
+OMX_SYSTEMD_DIR=$T/sysd; export OMX_SYSTEMD_DIR
+DECLARED=$(env -u MODGUI_DIR "$SCRIPT" --dir)
+check "--dir names the generated bundles' folder, and it is not /usr/local/lib/lv2 (where plugins are installed)" \
+	bash -c 'case "$1" in /usr/local/lib/lv2 | "") false ;; /*) true ;; *) false ;; esac' _ "$DECLARED"
+check "update_zynthian_sys.sh puts on LV2_PATH the folder --dir names, not one of its own" \
+	bash -c 'grep -q "^OMX_GENERATED_LV2=.*omx-modgui-look.sh\" --dir" "$1" && grep -q "^LV2_PATH=.*\${OMX_GENERATED_LV2:+\$OMX_GENERATED_LV2:}" "$1" && ! grep -q "$2" "$1"' \
+	_ "$HERE/../scripts/update_zynthian_sys.sh" "$DECLARED"
+DROPIN=$HERE/../etc/systemd/omx-panel-sync.service.d/zynthian.conf
+check "omx-panel-sync.service writes there too (MODGUI_DIR, filled by update_zynthian_sys.sh)" \
+	bash -c 'grep -qx "Environment=MODGUI_DIR=#OMX_GENERATED_LV2#" "$1" && grep -q "s/#OMX_GENERATED_LV2#/" "$2"' _ "$DROPIN" "$HERE/../scripts/update_zynthian_sys.sh"
+
+# a sync here reads Zynthian's LV2_PATH (apt and a transient unit have none of their own) and writes in the folder
+echo "export LV2_PATH=\"/usr/lib/lv2:$T/modgui:/zynthian/zynthian-plugins/lv2\"" > "$T/zynthian_envars.sh"
+rm -f "$T/var/modgui-look.applied"; run --apply
+check "a sync gets Zynthian's LV2_PATH from zynthian_envars.sh and MODGUI_DIR" \
+	grep -q "MODGUI_DIR=$T/modgui LV2_PATH=/usr/lib/lv2:$T/modgui:/zynthian/zynthian-plugins/lv2\$" "$CALLS"
+echo 'export LV2_PATH="/usr/lib/lv2:/usr/local/lib/lv2"' > "$T/zynthian_envars.sh"
+rm -f "$T/var/modgui-look.applied"; run --apply
+check "an LV2_PATH without the folder: refused (exit 1) saying so, no sync, no stamp" \
+	bash -c 'test "$(cat "$1/rc")" = 1 && grep -q "is not on LV2_PATH" "$1/out" && test "$2" = 0 && test ! -e "$1/var/modgui-look.applied"' _ "$T" "$(nsync)"
+rm -f "$T/zynthian_envars.sh"
+
+# --- the bundles an older image generated in /usr/local/lib/lv2 move as they are; a plugin stays
+rm -rf "$T/modgui" "$T/old"; mkdir -p "$T/old/omx-modgui-x.lv2" "$T/old/omx-complement-y.lv2" "$T/old/plugin.lv2" "$T/old/omx-modgui-notours.lv2"
+echo urn:x > "$T/old/omx-modgui-x.lv2/.omx-modgui-sync"; echo gui > "$T/old/omx-modgui-x.lv2/modgui.ttl"
+echo urn:y > "$T/old/omx-complement-y.lv2/.omx-complement-sync"
+echo plugin > "$T/old/plugin.lv2/manifest.ttl"; echo theirs > "$T/old/omx-modgui-notours.lv2/manifest.ttl"
+touch -d '2026-01-02 03:04:05' "$T/old/omx-modgui-x.lv2/modgui.ttl"
+run --migrate
+check "--migrate moves the two marked bundles and says so: $(cat "$T/out")" \
+	bash -c 'test -f "$1/modgui/omx-modgui-x.lv2/.omx-modgui-sync" -a -f "$1/modgui/omx-complement-y.lv2/.omx-complement-sync" && grep -q "2 generated bundles moved" "$1/out"' _ "$T"
+check "  ... as they are: the file's time is kept, so the sync finds it up to date and draws nothing" \
+	test "$(date -r "$T/modgui/omx-modgui-x.lv2/modgui.ttl" +%F_%T)" = 2026-01-02_03:04:05
+check "  ... a plugin, and a bundle without our marker, stay where they are" \
+	bash -c 'test "$(ls "$1/old" | tr "\n" " ")" = "omx-modgui-notours.lv2 plugin.lv2 "' _ "$T"
+run --migrate
+check "  ... a second --migrate moves nothing and says nothing" test ! -s "$T/out"
+check "  ... and it called no sync and no omx-panel" test "$(nsync) $(npanel)" = "0 0"
+
+# --- one sync at a time, whoever starts it: the lock omx-panel-sync.service holds too (#75)
+check "omx-panel-sync.service runs under flock on the lock this script's default names" \
+	bash -c 'lock=$(env -u OMX_MODGUI_SYNC_LOCK sed -n "s/^SYNC_LOCK=\${OMX_MODGUI_SYNC_LOCK:-\(.*\)}$/\1/p" "$2"); test -n "$lock" && grep -qx "ExecStart=/usr/bin/flock $lock /usr/bin/omx-panel-sync" "$1" && grep -qx "ExecStart=" "$1"' \
+	_ "$DROPIN" "$SCRIPT"
+rm -f "$T/var/modgui-look.applied"; : > "$CALLS"
+flock "$T/sync.lock" sleep 2 &
+sleep 0.3
+"$SCRIPT" --apply > "$T/out" 2>&1 &
+sleep 1
+check "while another sync holds the lock (as omx-panel-sync.service would), --apply has started none" test "$(grep -c '^omx-modgui-sync' "$CALLS")" = 0
+wait
+check "  ... and runs its own once the lock is free, then writes the stamp" \
+	bash -c 'test "$(grep -c "^omx-modgui-sync" "$1")" = 1 && test -s "$2"' _ "$CALLS" "$T/var/modgui-look.applied"
+
+# --- on a running system the recipe starts the refresh as apt does; an image build (no systemd) runs it there
+check "install_openmixer.sh: --apply-background where systemd runs, --apply in the foreground only where it does not" \
+	bash -c 'awk "/^if \\[ -d \"\\\$SYSTEMD_RUNNING\" \\]; then\$/ {a=NR} a && NR==a+1 && /--apply-background\$/ {b=1} a && NR==a+2 && /^elif out=.*--apply 2>&1\\); then\$/ {c=1} END {exit !(b && c)}" "$1" && test "$(grep -c -- "omx-modgui-look.sh\" --apply 2>&1" "$1")" = 1' _ "$RECIPE"
 
 echo "modgui-look-check: $fails failed"
 [ "$fails" = 0 ]
