@@ -15,14 +15,17 @@ D=$AB_DIR/features
 mkdir -p "$D"
 STACK=$HERE/ab-stack.sh
 PROBE="python3 $HERE/ab-probe.py"
-MBOX_USB=$(basename "$(dirname "$(readlink -f /sys/class/sound/card*/device 2>/dev/null | grep -m1 -- "$(readlink -f /proc/asound/M2/../ 2>/dev/null | xargs basename 2>/dev/null)" )")" 2>/dev/null)
 
 say() { echo "$*"; }
 upA() { unset LD_LIBRARY_PATH XDG_RUNTIME_DIR PIPEWIRE_RUNTIME_DIR XDG_CONFIG_HOME; $STACK up A "$@"; }
 upB() { unset LD_LIBRARY_PATH XDG_RUNTIME_DIR PIPEWIRE_RUNTIME_DIR XDG_CONFIG_HOME; $STACK up B "$@" && export $($STACK env B); }
 down() { $STACK down; unset LD_LIBRARY_PATH XDG_RUNTIME_DIR PIPEWIRE_RUNTIME_DIR XDG_CONFIG_HOME; }
 phys_play() { jack_lsp -p 2>/dev/null | awk '/^[^ \t]/{p=$0} /properties: input,physical/{print p}' | head -${1:-1}; }
-mbox_usb() { readlink -f /sys/class/sound/controlC4/device 2>/dev/null | sed -n 's|.*/\([0-9]-[0-9.]*\):[0-9.]*$|\1|p'; }
+mbox_usb() { # the USB device (2-1) of the card named M2
+	local c
+	c=$(basename "$(readlink -f /proc/asound/M2)")
+	basename "$(dirname "$(readlink -f "/sys/class/sound/$c/device")")"
+}
 
 t_freewheel() {
 	for s in A B; do
@@ -56,7 +59,7 @@ t_ump() {
 t_internal() {
 	for s in A B; do
 		up$s 48000 256 Dummy
-		say "jack_load (internal client) $s: $(timeout 10 jack_load ab-inprocess inprocess 2>&1 | tail -1) -> $(jack_lsp 2>/dev/null | grep -c '^ab-inprocess') ports"
+		say "jack_load (internal client) $s: $(timeout 10 jack_load ab-inprocess jack_inprocess 2>&1 | tail -1) -> $(jack_lsp 2>/dev/null | grep -c '^ab-inprocess') ports"
 		timeout 5 jack_unload ab-inprocess >/dev/null 2>&1
 		down
 	done
@@ -91,22 +94,26 @@ t_netump() {
 	down
 }
 
-t_engines() { # every engine binary Zynthian starts, standalone under B: registers, and sounds on a MIDI note when it is an instrument
-	upB 48000 256 Dummy
+t_engines() { # every engine binary Zynthian starts, standalone on each stack, with the arguments Zynthian gives it
+	for s in A B; do
+	up$s 48000 256 Dummy
 	for e in "setBfree midi.driver=jack" "fluidsynth -a jack -m jack -s -i /usr/share/sounds/sf2/FluidR3_GM.sf2" \
-		"zynaddsubfx -O jack -I jack -U" "sooperlooper -q -U 9951 -p 9951" "mod-host -n -p 5790 -f 5791" \
-		"jalv -i urn:hexchain:none" "/zynthian/zynthian-sw/pianoteq/Pianoteq --headless --multicore max" "a2jmidid -e"; do
+		"zynaddsubfx -O jack -I jack -U" "sooperlooper -q -D no -p 9951 -j ab-sooper" "mod-host -n -p 5790 -f 5791" \
+		"jalv -s -n ab-jalv https://rpowell5064.github.io/guitaramp-suite/utility" "/zynthian/zynthian-sw/pianoteq/Pianoteq --headless --multicore max" "a2jmidid -e"; do
 		bin=${e%% *}
-		command -v "$bin" >/dev/null 2>&1 || [ -x "$bin" ] || { say "engine $bin under B: not installed"; continue; }
+		command -v "$bin" >/dev/null 2>&1 || [ -x "$bin" ] || { say "engine $bin under $s: not installed"; continue; }
 		setsid $e > "$D/engine-$(basename "$bin").log" 2>&1 < /dev/null &
 		p=$!
 		sleep 6
 		n=$(jack_lsp 2>/dev/null | grep -vcE '^(Dummy|Built-in|Midi|ab-)' )
-		say "engine $(basename "$bin") under B: $(kill -0 $p 2>/dev/null && echo running || echo "exited ($(tail -1 "$D/engine-$(basename "$bin").log"))"), JACK ports now $n: $(jack_lsp 2>/dev/null | grep -vE '^(Built-in|Midi-Bridge|Dummy)' | cut -d: -f1 | sort -u | tr '\n' ' ')"
-		kill $p 2>/dev/null; sleep 1; kill -9 $p 2>/dev/null
+		say "engine $(basename "$bin") under $s: $(kill -0 $p 2>/dev/null && echo running || echo "exited ($(tail -1 "$D/engine-$(basename "$bin").log"))"), JACK ports now $n: $(jack_lsp 2>/dev/null | grep -vE '^(Built-in|Midi-Bridge|Dummy)' | cut -d: -f1 | sort -u | tr '\n' ' ')"
+		kill $p 2>/dev/null; sleep 2
+		say "  stopped by SIGTERM: $(kill -0 $p 2>/dev/null && echo 'still running' || { wait $p; echo "exit $?"; })"
+		kill -9 $p 2>/dev/null
 		pkill -x mod-host; pkill -x setBfree
 	done
 	down
+	done
 }
 
 t_zynthian() { # Zynthian itself on B: the unit with pipewire-jack's libjack, jack2 stopped; boot to its mixer on the device
@@ -191,29 +198,38 @@ t_hotplug() { # the Mbox 2 deauthorised and authorised again on the USB bus, ser
 	done
 }
 
-t_second_device() { # B: Mbox 2 drives at 48 kHz, the snd-dummy card at 96 kHz joins as a follower (resampled)
-	upB 48000 256 M2
+t_second_device() { # B: the Mbox 2 drives the graph at 48 kHz; the snd-dummy card joins at 96 kHz as a follower,
+	# resampled and rate-matched by PipeWire (jack2's way is alsa_out/zita-j2a per extra card)
 	mkdir -p "$AB_DIR/xdg-config/wireplumber/wireplumber.conf.d"
-	cat > "$AB_DIR/xdg-config/wireplumber/wireplumber.conf.d/20-second.conf" <<-'EOF'
+	M2_INDEX=$(readlink -f /proc/asound/M2 | sed 's/.*card//') DUMMY_INDEX=$(readlink -f /proc/asound/Dummy | sed 's/.*card//')
+	cat > "$AB_DIR/xdg-config/wireplumber/wireplumber.conf.d/20-second.conf" <<-EOF
 	monitor.alsa.rules = [
-	  { matches = [ { api.alsa.card.name = "Dummy" } ]
+	  { matches = [ { device.name = "~alsa_card.*" } ] actions = { update-props = { device.disabled = true } } }
+	  { matches = [ { api.alsa.card = "$M2_INDEX" } ]
 	    actions = { update-props = { device.disabled = false, device.profile = "pro-audio" } } }
-	  { matches = [ { node.name = "~alsa_output.*Dummy.*" } ] actions = { update-props = { audio.rate = 96000 } } }
+	  { matches = [ { node.name = "~alsa_.*" } ]
+	    actions = { update-props = { api.alsa.period-size = 256, api.alsa.period-num = 3,
+	                                 session.suspend-timeout-seconds = 0, node.pause-on-idle = false } } }
+	  { matches = [ { api.alsa.card = "$DUMMY_INDEX" } ]
+	    actions = { update-props = { device.disabled = false, device.profile = "pro-audio" } } }
+	  { matches = [ { node.name = "~alsa_output.*snd_dummy.*" } ]
+	    actions = { update-props = { audio.rate = 96000, priority.driver = 1, node.driver = false } } }
 	]
 	EOF
-	pkill -x wireplumber; sleep 1
-	setsid wireplumber > "$AB_DIR/run/wireplumber2.log" 2>&1 < /dev/null &
-	sleep 4
-	mbox=$(jack_lsp 2>/dev/null | grep -iE 'playback' | grep -vi dummy | head -1)
-	dum=$(jack_lsp 2>/dev/null | grep -i 'dummy' | grep -i playback | head -1)
-	python3 "$HERE/ab-probe.py" level --tone-to "$mbox" "$dum" --from "$mbox" --secs 1 >/dev/null 2>&1 &
+	upB 48000 256 M2
 	sleep 2
-	pw-top -b -n 30 > "$D/second-device.pwtop" 2>&1
-	wait
-	say "second device B: graph driver '$mbox', follower '$dum'; pw-top (QUANT RATE ERR NAME): $(grep -iE 'alsa_output' "$D/second-device.pwtop" | awk '{print $2, $3, $8, $NF}' | sort -u | tr '\n' ';')"
+	jack_lsp 2>/dev/null > "$D/second-device.ports"
+	mbox=system:playback_1  # the default device (jack.default-as-system): the Mbox 2, the driver
+	dum=$(grep -E ':playback_' "$D/second-device.ports" | grep -v '^system:' | head -1)
+	dmon=$(grep -E "^${dum%%:*}:monitor" "$D/second-device.ports" | head -1)
+	python3 "$HERE/ab-probe.py" level --tone-to "$mbox" "$dum" --from "$dmon" --secs 20 > "$D/second-device.level" 2>&1 &
+	lp=$!
+	sleep 3
+	pw-top -b -n 15 > "$D/second-device.pwtop" 2>&1
+	wait $lp
+	say "second device B: '$mbox' + '$dum'; the tone read back at the 96 kHz card's monitor: $(tail -1 "$D/second-device.level") dBFS; pw-top last (QUANT RATE ERR FORMAT NAME): $(tac "$D/second-device.pwtop" | grep -m2 -E 'alsa_output' | awk '{print $3, $4, $9, $10, $11, $12, $NF}' | tr '\n' ';')"
 	say "second device A: jack2 needs alsa_out/zita-a2j per extra card: $(command -v alsa_out zita-j2a | tr '\n' ' ')"
 	rm -f "$AB_DIR/xdg-config/wireplumber/wireplumber.conf.d/20-second.conf"
-	pkill -x wireplumber
 	down
 }
 
@@ -240,33 +256,49 @@ t_filter_chain() { # B: a filter-chain biquad low-pass at 200 Hz in the JACK gra
 	pw-cli -m load-module libpipewire-module-filter-chain '{
 	  node.description = "ab-eq"
 	  filter.graph = { nodes = [ { type = builtin name = lp label = bq_lowpass control = { "Freq" = 200.0 "Q" = 0.707 } } ] }
-	  capture.props = { node.name = "ab_eq_in" media.class = Audio/Sink audio.channels = 1 audio.position = [ MONO ] }
-	  playback.props = { node.name = "ab_eq_out" node.passive = true audio.channels = 1 audio.position = [ MONO ] }
+	  capture.props = { node.name = "ab_eq_in" node.description = "ab-eq-in" media.class = Audio/Sink audio.channels = 1 audio.position = [ MONO ] }
+	  playback.props = { node.name = "ab_eq_out" node.description = "ab-eq-out" audio.channels = 1 audio.position = [ MONO ] }
 	}' > "$D/filter-chain.log" 2>&1 &
 	f=$!
 	sleep 3
-	fin=$(jack_lsp 2>/dev/null | grep -i 'ab-eq\|ab_eq' | grep -iE 'playback|input' | head -1)
-	fout=$(jack_lsp 2>/dev/null | grep -i 'ab-eq\|ab_eq' | grep -iE 'output|capture|monitor' | grep -v "$fin" | head -1)
-	through=$(python3 "$HERE/ab-probe.py" level --tone-to "$fin" --from "$fout" --secs 1 2>&1 | tail -1)
+	jack_lsp 2>/dev/null > "$D/filter-chain.ports"
+	fin=$(grep '^ab-eq-in:playback' "$D/filter-chain.ports" | head -1)
+	fout=$(grep '^ab-eq-out:output' "$D/filter-chain.ports" | head -1)
+	# WirePlumber links the filter's output to the default sink: read the sink's monitor, with the tone sent through
+	# the filter and then straight to the sink
+	through=$(python3 "$HERE/ab-probe.py" level --tone-to "$fin" --from system:monitor_1 --secs 1 2>&1 | tail -1)
+	around=$(python3 "$HERE/ab-probe.py" level --tone-to system:playback_1 --from system:monitor_1 --secs 1 2>&1 | tail -1)
 	kill $f 2>/dev/null
-	say "filter-chain B: bq_lowpass 200 Hz node in '$fin' out '$fout'; 1 kHz through it $through dBFS (sent -20.0; a 2nd-order low-pass at 5x fc is about -28 dB)"
+	say "filter-chain B: bq_lowpass 200 Hz node in '$fin' out '$fout' (linked to the sink by WirePlumber); 1 kHz at the sink's monitor straight $around dBFS, through the filter $through dBFS (a 2nd-order low-pass at 5x fc is about -28 dB)"
 	down
 }
 
 t_netmodules() { # B: the network audio modules trixie ships, each loaded and unloaded
 	upB 48000 256 Dummy
+	# pw-cli load-module instantiates the module in pw-cli's own context: loaded = it runs; the args are the mandatory ones
+	declare -A margs=([rtp-source]='{ source.ip = 0.0.0.0 }' [roc-sink]='{ remote.ip = 127.0.0.1 }' [roc-source]='{ local.ip = 0.0.0.0 }')
 	for m in rtp-sink rtp-source roc-sink roc-source avb netjack2-driver netjack2-manager vban-send raop-discover zeroconf-discover; do
-		timeout 5 pw-cli -m load-module "libpipewire-module-$m" > "$D/mod-$m.log" 2>&1 &
+		timeout 5 pw-cli -m load-module "libpipewire-module-$m" ${margs[$m]:+"${margs[$m]}"} > "$D/mod-$m.log" 2>&1 &
 		p=$!
 		sleep 2
-		if kill -0 $p 2>/dev/null; then r=PASS-loaded; kill $p; else r="FAIL $(tail -1 "$D/mod-$m.log")"; fi
+		if kill -0 $p 2>/dev/null && ! grep -qiE 'error|fail|not found|no such' "$D/mod-$m.log"; then r="PASS loaded and running ${margs[$m]:-(no args)}"; kill $p
+		else r="FAIL $(tr '\n' ' ' < "$D/mod-$m.log" | cut -c1-200)"; kill $p 2>/dev/null; fi
 		say "module $m B: $r"
 	done
 	down
 }
 
+t_timebase_c() { # zynseq's transport/timebase calls in C, both stacks
+	cc -O2 -o "$D/ab-timebase" "$HERE/ab-timebase.c" -ljack 2> "$D/cc.log" || { say "timebase C: build failed $(tail -1 "$D/cc.log")"; return; }
+	for s in A B; do
+		up$s 48000 256 Dummy
+		say "timebase (C, zynseq's calls) $s: $(timeout 20 "$D/ab-timebase" 2>&1 | tail -2 | tr '\n' ' ') rc=$?"
+		down
+	done
+}
+
 t_bluetooth() {
-	say "bluetooth: adapter $(ls /sys/class/bluetooth 2>/dev/null | tr '\n' ' '); bluetoothd $(systemctl is-active bluetooth 2>/dev/null); paired: $(bluetoothctl devices Paired 2>/dev/null | wc -l); libspa bluez5: $(ls /usr/lib/*/spa-0.2/bluez5/*.so 2>/dev/null | wc -l) plugins"
+	say "bluetooth: adapter $(ls /sys/class/bluetooth 2>/dev/null | tr '\n' ' '); bluetoothd $(systemctl is-active bluetooth 2>/dev/null); paired: $(timeout 5 bluetoothctl devices Paired 2>/dev/null | wc -l); libspa bluez5: $(ls /usr/lib/*/spa-0.2/bluez5/*.so 2>/dev/null | wc -l) plugins"
 }
 
 TESTS=${*:-"names freewheel transport internal ump netump engines rate_live hotplug second_device alsa_app filter_chain netmodules bluetooth zynthian"}

@@ -31,6 +31,19 @@ def rows(d):
     return out
 
 
+def real(a, b, key):
+    """with repeats (the row's spread [min, max]): 'B>A' or 'B<A' when the two ranges do not overlap, 'same' when they
+    do; '' without a spread on both sides (one repeat: no run-to-run spread to judge by)"""
+    sa, sb = (a.get("spread") or {}).get(key), (b.get("spread") or {}).get(key)
+    if not sa or not sb or None in sa + sb:
+        return ""
+    if sb[0] > sa[1]:
+        return "B>A"
+    if sb[1] < sa[0]:
+        return "B<A"
+    return "same"
+
+
 def fmt(v, nd=2):
     return "-" if v is None else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
 
@@ -46,7 +59,9 @@ def main():
     keys = sorted(set(A) | set(B), key=lambda k: (k[3], k[4], k[5], k[0], k[1], k[2]))
     cols = ["scenario", "host", "mode", "rate", "frames", "stress", "device",
             "A_status", "B_status", "A_dsp_avg", "B_dsp_avg", "d_dsp_avg", "A_dsp_max", "B_dsp_max",
-            "A_xruns", "B_xruns", "A_rss_mb", "B_rss_mb", "A_add_ms", "B_add_ms", "A_note", "B_note"]
+            "A_xruns", "B_xruns", "A_rss_mb", "B_rss_mb", "A_add_ms", "B_add_ms",
+            "A_pss_mb", "B_pss_mb", "A_cpu_pct", "B_cpu_pct", "A_latency_frames", "B_latency_frames",
+            "dsp_real", "pss_real", "cpu_real", "A_note", "B_note"]
     table = []
     for k in keys:
         a, b = A.get(k, {}), B.get(k, {})
@@ -57,7 +72,11 @@ def main():
                                                (db - da) if da is not None and db is not None else None,
                                                a.get("dsp_load_max"), b.get("dsp_load_max"), a.get("xruns"),
                                                b.get("xruns"), a.get("rss_mb"), b.get("rss_mb"), a.get("add_ms"),
-                                               b.get("add_ms"), a.get("note", ""), b.get("note", "")])))
+                                               b.get("add_ms"), a.get("pss_mb_total"), b.get("pss_mb_total"),
+                                               a.get("cpu_pct"), b.get("cpu_pct"), a.get("latency_frames"),
+                                               b.get("latency_frames"), real(a, b, "dsp_load_avg"),
+                                               real(a, b, "pss_mb_total"), real(a, b, "cpu_pct"),
+                                               a.get("note", ""), b.get("note", "")])))
     if args.csv:
         with open(args.csv, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=cols)
