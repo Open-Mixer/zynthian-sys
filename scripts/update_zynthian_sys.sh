@@ -184,8 +184,9 @@ elif [ ${MACHINE_HW_NAME} = "x86_64" ]; then
 fi
 # $ZYNTHIAN_MY_DATA_DIR/plugins/lv2 holds the user's plugins (config/qualify.conf
 # lists it too). The bundles omx-panel's syncs generate (MOD GUIs, port groups) have a folder of their own, the
-# one sbin/omx-modgui-look.sh declares: on the list, so MOD-UI, jalv and plugin-hostd read it, and apart from
-# /usr/local/lib/lv2, where plugins are installed and plugin-qualify-sync.path watches (#76)
+# one sbin/omx-modgui-look.sh declares: on the list, so MOD-UI, jalv and the UI read it, and apart from
+# /usr/local/lib/lv2, where plugins are installed; sbin/omx-search-paths.sh keeps it out of plugin-hostd's
+# lv2_path, so plugin-qualify-sync neither waits on it nor watches it (#76)
 OMX_GENERATED_LV2=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --dir)
 LV2_PATH="/usr/lib/lv2:/usr/lib/$arch_libdir/lv2:/usr/local/lib/lv2:/usr/local/lib/$arch_libdir/lv2:${OMX_GENERATED_LV2:+$OMX_GENERATED_LV2:}$ZYNTHIAN_PLUGINS_DIR/lv2:$ZYNTHIAN_MY_DATA_DIR/plugins/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2"
 LV2_PATH_ESC=${LV2_PATH//\//\\\/}

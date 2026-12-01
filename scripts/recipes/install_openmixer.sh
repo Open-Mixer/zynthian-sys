@@ -312,20 +312,11 @@ fi
 
 # Zynthian's plugin directories in plugin-hostd.conf, and qualify.conf naming
 # it. Not a step done once: it follows LV2_PATH on every run.
-# The same run writes the folders plugin-qualify-sync.path watches (its zynthian.conf
-# drop-in: those directories without the generated bundles' folder, #76); systemd
-# reads a drop-in at a daemon-reload, and the path unit takes its folders when it starts.
 if [ -f "$PHD_CONF" ]; then
-	watch_written=0
 	while IFS= read -r line; do
 		[ -n "$line" ] && change "$line"
-		case "$line" in "watched folders written"*) watch_written=1 ;; esac
 	done < <(ZYNTHIAN_CONFIG_DIR="$ZYNTHIAN_CONFIG_DIR" PHD_CONF="$PHD_CONF" QUALIFY_CONF="$QUALIFY_CONF" \
 		"$ZYNTHIAN_SYS_DIR/sbin/omx-search-paths.sh")
-	if [ "$watch_written" = 1 ] && [ -d "$SYSTEMD_RUNNING" ]; then
-		systemctl daemon-reload && systemctl try-restart plugin-qualify-sync.path ||
-			note "plugin-qualify-sync.path still watches its old folders until the next boot"
-	fi
 fi
 
 # The sync's units: enabled, not started. The timer's first run is two
@@ -364,7 +355,8 @@ fi
 # The MOD GUI look (sbin/omx-modgui-look.sh, /etc/omx/modgui-look): omx-plugins
 # ships no MOD GUI; omx-modgui-sync (omx-panel) writes the bundles in the
 # recorded look, in the generated bundles' own folder (omx-modgui-look.sh --dir,
-# on LV2_PATH and not watched by plugin-qualify-sync.path, #76). After every
+# on LV2_PATH and not searched by plugin-hostd, so not watched by
+# plugin-qualify-sync.path, #76). After every
 # dpkg run apt runs --apply-background, which starts --apply apart (a
 # systemd-run unit, idle class, one at a time; flock'd and detached without
 # systemd) and returns at once: omx-modgui-sync takes hours on a Pi and must

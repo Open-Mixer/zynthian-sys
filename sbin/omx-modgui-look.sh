@@ -25,7 +25,7 @@
 # and writes again a bundle made under another look (omx-panel#140). The
 # package's own bundles in /usr/lib/lv2 are never written here. An undeclared
 # look exits 2 with nothing written. A sync that fails exits 1 with its reason,
-# and the setting is put back as it was. MOD-UI and plugin-hostd read the new
+# and the setting is put back as it was. MOD-UI and the UI read the new
 # GUIs from their next start.
 #
 # Where (the environment overrides):
@@ -41,10 +41,13 @@
 # The generated bundles (omx-modgui-<name>.lv2 here, omx-complement-<bundle>.lv2
 # from omx-complement-sync) have a folder of their own, the one declared here
 # and nowhere else: it is on Zynthian's LV2_PATH (update_zynthian_sys.sh asks
-# --dir), so MOD-UI, jalv and plugin-hostd read it, and it is NOT one of the
-# folders plugin-qualify-sync.path watches (sbin/omx-search-paths.sh leaves it
-# out), so a bundle written here every few seconds for hours never keeps the
-# qualification from its minute of quiet (#76). /usr/local/lib/lv2, where they
+# --dir), so MOD-UI, jalv and the UI read it through lilv, and it is NOT a
+# folder plugin-hostd searches (sbin/omx-search-paths.sh leaves it out of its
+# lv2_path): plugin-qualify-sync scans, waits a minute of quiet on and watches
+# (plugin-qualify-sync.path) what plugin-hostd searches, so a bundle written
+# here every few seconds for hours never keeps a plugin from being qualified
+# (#76). sbin/plugin-hostd-start.sh gives the folder to the generators
+# plugin-hostd runs itself. /usr/local/lib/lv2, where they
 # were, is where plugins are installed.
 #
 # One sync at a time: every omx-modgui-sync started here holds the lock, and
