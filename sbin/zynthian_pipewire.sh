@@ -166,10 +166,14 @@ write_config() {
 	[ -n "$card" ] || echo "zynthian_pipewire: no ALSA card '$DEVICE' (JACKD_OPTIONS): PipeWire runs without a device" >&2
 }
 
-# 0 when the installed pipewire-jack has the fix: upstream 1.6.10 or later, or a build whose changelog names it
+# the installed pipewire-jack's version, empty when it is not installed
+jack_version() {
+	dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null
+}
+
+# 0 when pipewire-jack $1 (jack_version) has the fix: upstream 1.6.10 or later, or a build whose changelog names it
 jack_fix() {
-	local version
-	version=$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null) || return 1
+	local version=$1
 	[ -n "$version" ] || return 1
 	version=${version#*:}
 	dpkg --compare-versions "${version%%-*}" ge 1.6.10 && return 0
@@ -177,15 +181,16 @@ jack_fix() {
 }
 
 enable() {
-	local pkg
+	local pkg version
 	for pkg in pipewire pipewire-jack wireplumber; do
 		if ! dpkg-query -W -f '${Status}' "$pkg" 2>/dev/null | grep -q "ok installed"; then
 			echo "zynthian_pipewire: $pkg is not installed (apt-get install --no-install-recommends pipewire pipewire-jack wireplumber)" >&2
 			return 1
 		fi
 	done
-	if ! jack_fix; then
-		echo "zynthian_pipewire: pipewire-jack $(dpkg-query -W -f '${Version}' pipewire-jack) lacks the jack_client_close fix (PipeWire #5455): run $ZYNTHIAN_SYS_DIR/scripts/recipes/install_pipewire-jack.sh" >&2
+	version=$(jack_version)
+	if ! jack_fix "$version"; then
+		echo "zynthian_pipewire: pipewire-jack $version lacks the jack_client_close fix (PipeWire #5455): run $ZYNTHIAN_SYS_DIR/scripts/recipes/install_pipewire-jack.sh" >&2
 		return 1
 	fi
 	[ -n "$PW_JACK_DIR" ] && [ -e "$PW_JACK_DIR/libjack.so.0" ] || { echo "zynthian_pipewire: no pipewire-jack libjack (/usr/lib/*/pipewire-0.3/jack)" >&2; return 1; }
@@ -226,7 +231,7 @@ enable) enable ;;
 disable) disable ;;
 config) write_config ;;
 status) if [ -f "$DROPIN" ]; then echo pipewire; else echo jack2; fi ;;
-jack-fix) jack_fix ;;
+jack-fix) jack_fix "$(jack_version)" ;;
 *)
 	echo "usage: $0 enable|disable|config|status|jack-fix" >&2
 	exit 2
