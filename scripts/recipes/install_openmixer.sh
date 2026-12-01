@@ -351,12 +351,16 @@ fi
 # The MOD GUI look (sbin/omx-modgui-look.sh, /etc/omx/modgui-look): omx-plugins
 # ships no MOD GUI; omx-modgui-sync (omx-panel) writes the bundles in
 # /usr/local/lib/lv2 in the recorded look. After every dpkg run apt runs
-# --apply, which runs omx-modgui-sync when omx-plugins-lv2 changed (its plugins
+# --apply-background, which starts --apply apart (a systemd-run unit, idle
+# class, one at a time; flock'd and detached without systemd) and returns at
+# once: omx-modgui-sync takes hours on a Pi and must never run under dpkg's lock
+# (#75). --apply runs omx-modgui-sync when omx-plugins-lv2 changed (its plugins
 # come and go) and does nothing otherwise; the package's own bundles are never
-# written, and it never fails apt. Not a step done once: the hook names this
+# written, and it never fails apt. The recipe's own --apply below stays in the
+# foreground: an image build has no apt lock to hold. Not a step done once: the hook names this
 # tree, and is put back at every run.
 APT_HOOK=${APT_HOOK:-/etc/apt/apt.conf.d/90omx-modgui-look}
-hook="DPkg::Post-Invoke { \"if [ -x $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh ]; then $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh --apply || true; fi\"; };"
+hook="DPkg::Post-Invoke { \"if [ -x $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh ]; then $ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh --apply-background || true; fi\"; };"
 if [ "$(cat "$APT_HOOK" 2>/dev/null)" != "$hook" ]; then
 	if echo "$hook" > "$APT_HOOK"; then
 		change "apt hook $APT_HOOK: the MOD GUI look survives package updates"

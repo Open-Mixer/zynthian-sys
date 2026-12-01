@@ -53,6 +53,7 @@ EOF
 # $MODGUI_DIR/omx-modgui-<name>.lv2 with the marker; SYNC_FAIL=1 makes it fail to start
 cat > "$T/bin/omx-modgui-sync" <<'EOF'
 #!/bin/bash
+[ -n "${SYNC_SLEEP:-}" ] && sleep "$SYNC_SLEEP"
 echo "omx-modgui-sync $* MODGUI_LOOK_FILE=${MODGUI_LOOK_FILE:-} MODGUI_DIR=${MODGUI_DIR:-}" >> "$CALLS"
 [ "${SYNC_FAIL:-}" = 1 ] && { echo "omx-modgui-sync: python3-lilv is not installed" >&2; exit 1; }
 look=$(head -n 1 "${MODGUI_LOOK_FILE:-/etc/omx/modgui-look}" 2>/dev/null)
@@ -153,9 +154,55 @@ check "no omx-panel looks declaration: refused, exit 1, naming where it looked" 
 check "  ... nothing recorded, no sync" test ! -e "$T/etc/modgui-look" -a "$(nsync)" = 0
 check "the package's own bundles were never written, through every run" untouched
 
-# --- the recipe keeps a package update from undoing the look
-check "install_openmixer.sh installs the apt hook that runs --apply and never fails apt" \
-	grep -q 'omx-modgui-look.sh --apply || true' "$RECIPE"
+# --- the recipe keeps a package update from undoing the look, without holding apt (#75)
+# the hook command the recipe writes, as apt would run it (sh -c), with the recipe's ZYNTHIAN_SYS_DIR
+HOOKCMD=$(grep '^hook=' "$RECIPE" | sed -e 's/^hook="DPkg::Post-Invoke { \\"//' -e 's/\\"; };"$//' -e "s|\$ZYNTHIAN_SYS_DIR|$HERE/..|g")
+check "install_openmixer.sh writes an apt hook that runs the look script and never fails apt" \
+	bash -c 'case "$1" in *omx-modgui-look.sh*"|| true"*) true ;; *) false ;; esac' _ "$HOOKCMD"
+
+# systemd-run stub: logs each start; a unit name already running is refused (as systemd does); the
+# command (its last two words) runs detached, as the unit would
+cat > "$T/bin/systemd-run" <<'EOF'
+#!/bin/bash
+echo "systemd-run $*" >> "$SRUNS"
+for a in "$@"; do case $a in --unit=*) unit=${a#--unit=} ;; esac; done
+mkdir "$UNITS/$unit" 2>/dev/null || { echo "Unit $unit.service was already loaded" >&2; exit 1; }
+cmd=${*: -2:1}; arg=${*: -1}
+( "$cmd" "$arg" >/dev/null 2>&1; rmdir "$UNITS/$unit" ) >/dev/null 2>&1 </dev/null &
+exit 0
+EOF
+chmod +x "$T/bin/systemd-run"
+mkdir -p "$T/units" "$T/sysd"
+export SRUNS=$T/sruns UNITS=$T/units OMX_SYSTEMD_DIR=$T/sysd OMX_MODGUI_LOOK_LOCK=$T/look.lock
+: > "$SRUNS"; rm -f "$T/var/modgui-look.applied"; echo console > "$T/etc/modgui-look"; : > "$CALLS"
+t0=$(date +%s.%N)
+SYNC_SLEEP=3 sh -c "$HOOKCMD"; hrc=$?
+took=$(echo "$(date +%s.%N) - $t0" | bc)
+check "the apt hook returns at once (under 1 s) while the sync would take 3 s, exit 0" \
+	bash -c '[ "$1" = 0 ] && [ "$(echo "$2 < 1" | bc)" = 1 ]' _ "$hrc" "$took"
+check "  ... and asked systemd-run exactly once" test "$(grep -c '^systemd-run' "$SRUNS")" = 1
+check "  ... low priority (Nice, idle CPU class) and --no-block" \
+	bash -c 'grep -q -- "--no-block" "$1" && grep -q "Nice=19" "$1" && grep -q "CPUSchedulingPolicy=idle" "$1"' _ "$SRUNS"
+sleep 0.5
+SYNC_SLEEP=3 sh -c "$HOOKCMD"
+check "a second hook while a refresh runs starts no second sync (the unit name is taken)" \
+	bash -c 'test "$(grep -c "^omx-modgui-sync" "$1")" -le 1' _ "$CALLS"
+sleep 4
+check "  ... the one refresh ran to its end and wrote the stamp" \
+	test "$(nsync) $(cat "$T/var/modgui-look.applied")" = "1 console 1.0"
+sh -c "$HOOKCMD"; sleep 0.5
+check "with the stamp current the hook starts nothing more" test "$(nsync)" = 1
+
+# without systemd (chroot, image build): detached under flock, apt still returns at once
+OMX_SYSTEMD_DIR=$T/nosystemd; export OMX_SYSTEMD_DIR
+: > "$CALLS"; : > "$SRUNS"; rm -f "$T/var/modgui-look.applied"
+t0=$(date +%s.%N)
+SYNC_SLEEP=3 sh -c "$HOOKCMD"; SYNC_SLEEP=3 sh -c "$HOOKCMD"
+took=$(echo "$(date +%s.%N) - $t0" | bc)
+check "without systemd the hook still returns at once, and ran no systemd-run" \
+	bash -c '[ "$(echo "$1 < 1" | bc)" = 1 ] && [ "$(grep -c "^systemd-run" "$2")" = 0 ]' _ "$took" "$SRUNS"
+sleep 5
+check "  ... two hooks, one refresh (flock)" test "$(nsync)" = 1
 
 echo "modgui-look-check: $fails failed"
 [ "$fails" = 0 ]
