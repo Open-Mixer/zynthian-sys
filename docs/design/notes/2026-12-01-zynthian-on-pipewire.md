@@ -223,7 +223,7 @@ The lane: zynthian-sys#67. The fixes:
 
 - zynthian-ui#201: zynautoconnect finds the audio device by a process named `jackd` (empty on PipeWire).
 - zynthian-ui#202: ALSA MIDI as `Midi-Bridge:*`, Midi Through takes dev0: the device slots shift.
-- zynthian-sys#62: carry pipewire-jack's `jack_client_close` fix (upstream #5455, c73df14f0); the Pi has 1.4.2.
+- zynthian-sys#62: carry pipewire-jack's `jack_client_close` fix (upstream #5455: 3aa4cf18f on the 1.6 branch, first released in 1.6.10, the commit the recipe applies; the same change is c73df14f0 on master); the Pi has 1.4.2.
 - zynthian-sys#63: a config path for PipeWire (no counterpart to jack2.service / `JACKD_OPTIONS`; port names).
 
 Found on the way, not blockers for Zynthian itself:
