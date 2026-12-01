@@ -53,6 +53,10 @@ jobs:
         run: tests/omx-search-paths-check.sh
       - name: The boot cmdline enables the memory cgroup controller
         run: tests/boot-cmdline-check.sh
+      - name: PipeWire is an option from JACKD_OPTIONS, jack2 the default, and disable gives jack2 back exactly
+        run: tests/pipewire-option-check.sh
+      - name: The PipeWire option and its check pass shellcheck (warnings and errors)
+        run: shellcheck -S warning sbin/zynthian_pipewire.sh tests/pipewire-option-check.sh
       - name: The UI looks are generated and pinned; stock is zynthian-ui's own; omx-ui-look.sh writes a look whole
         run: |
           curl -fsSL https://raw.githubusercontent.com/Open-Mixer/zynthian-ui/openmixer/zyngui/zynthian_gui_config.py > /tmp/zynthian_gui_config.py
