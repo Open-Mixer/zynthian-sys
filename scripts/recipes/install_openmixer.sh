@@ -19,6 +19,10 @@
 #   update_zynthian_sys.sh copies when the device has no config);
 # - the qualification sync (plugin-qualify-sync.timer and .path) with
 #   Zynthian's plugin directories in /etc/omx/qualify.conf.
+# - the quick-check runner as a system service (plugin-qualify-spool-system.service,
+#   plugin-qualify#241), enabled when the installed plugin-qualify ships it and
+#   left alone when it does not (an older package): nobody logs in on a
+#   Zynthian, so the user unit never runs. Lingering is not turned on.
 # - the OpenMixer vintage UI look and its font (fonts-inter), once; a colour
 #   chosen by hand stays.
 # - jackd2 from the OpenMixer channel, with the jack2 metadata fix, and the
@@ -45,6 +49,8 @@ DONE_FILE="$ZYNTHIAN_CONFIG_DIR/openmixer-defaults"
 PHD_CONF="$ZYNTHIAN_CONFIG_DIR/plugin-hostd.conf"
 QUALIFY_CONF=${QUALIFY_CONF:-/etc/omx/qualify.conf}
 SYNC_UNITS="plugin-qualify-sync.timer plugin-qualify-sync.path"
+SPOOL_UNIT=plugin-qualify-spool-system.service
+SYSTEM_UNIT_DIRS=${SYSTEM_UNIT_DIRS:-"/usr/lib/systemd/system /lib/systemd/system"}
 APT_OPTS=(-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 upgrade=0
@@ -324,6 +330,30 @@ if ! is_done qualify-sync && is_installed plugin-qualify; then
 		fi
 	done
 	[ "$failed" = 0 ] && mark_done qualify-sync
+fi
+
+# The quick-check runner as a system service: plugin-qualify's user unit runs
+# only while its user has a session, and nobody logs in on a Zynthian, so a
+# plugin with no verdict stays bypassed. The system unit is enabled when the
+# installed plugin-qualify ships it; an older package ships none, and then
+# nothing is done and the step is not marked (a later upgrade is picked up).
+# Lingering is not turned on. The runner holds a lock on the spool, so the
+# user unit and this one never serve it twice.
+if ! is_done qualify-spool-system && is_installed plugin-qualify; then
+	spool_unit_present=0
+	for d in $SYSTEM_UNIT_DIRS; do
+		[ -f "$d/$SPOOL_UNIT" ] && spool_unit_present=1
+	done
+	if [ "$spool_unit_present" = 1 ]; then
+		if [ "$(systemctl is-enabled "$SPOOL_UNIT" 2>/dev/null)" = enabled ]; then
+			mark_done qualify-spool-system
+		elif systemctl enable "$SPOOL_UNIT" >/dev/null 2>&1; then
+			change "enabled $SPOOL_UNIT"
+			mark_done qualify-spool-system
+		else
+			note "could not enable $SPOOL_UNIT: the next run tries again"
+		fi
+	fi
 fi
 
 # The UI look: OpenMixer vintage (config/ui-looks/vintage.sh, generated from omx-panel's skin, the
