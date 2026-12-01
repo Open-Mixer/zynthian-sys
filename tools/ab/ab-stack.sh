@@ -52,11 +52,14 @@ pw_config() { # $1 rate $2 frames $3 card
 	    default.clock.force-rate = $1
 	}
 	EOF
+	# JACK clients see the default device as system:capture_N / system:playback_N, the names zynautoconnect wires
+	mkdir -p "$c/pipewire/jack.conf.d"
+	printf 'jack.properties = {\n    jack.default-as-system = true\n}\n' > "$c/pipewire/jack.conf.d/10-ab.conf"
 	# only the device under test; pro-audio profile (all channels, no mixing), period as jackd's -p, no suspend
 	cat > "$c/wireplumber/wireplumber.conf.d/10-ab.conf" <<-EOF
 	monitor.alsa.rules = [
 	  { matches = [ { device.name = "~alsa_card.*" } ] actions = { update-props = { device.disabled = true } } }
-	  { matches = [ { api.alsa.card.name = "$3" } ]
+	  { matches = [ { api.alsa.card = "$(readlink -f "/proc/asound/$3" | sed 's/.*card//')" } ]
 	    actions = { update-props = { device.disabled = false, device.profile = "pro-audio" } } }
 	  { matches = [ { node.name = "~alsa_.*" } ]
 	    actions = { update-props = { api.alsa.period-size = $2, api.alsa.period-num = 3,
