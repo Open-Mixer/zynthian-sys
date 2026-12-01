@@ -18,6 +18,14 @@
 # daemon has none (-n). Exit 1, with the reason on stderr, when the port is
 # held by another program, the protocol file declares no line, or the daemon
 # exits or stays silent for READY_TIMEOUT seconds (it is then stopped).
+#
+# A first start after an upgrade of the qualification store migrates the store
+# before the daemon is ready (20 to 40 s on a Raspberry Pi 5, plugin-hostd#378)
+# and says so first, in a line that starts with OPENING_LINE. While that line is
+# the last of the log the wait is MIGRATE_TIMEOUT seconds in all, not
+# READY_TIMEOUT; once the daemon has printed anything after it, READY_TIMEOUT
+# more seconds. A daemon that says nothing is still given up at READY_TIMEOUT.
+# The failure message quotes the last line of the log.
 #******************************************************************************
 
 ZYNTHIAN_CONFIG_DIR=${ZYNTHIAN_CONFIG_DIR:-/zynthian/config}
@@ -32,6 +40,8 @@ PHD_STATE=${PHD_STATE:-/run/plugin-hostd}
 # plugin-hostd.json in its own directory.
 PHD_PROTOCOL=${PHD_PROTOCOL:-/usr/share/plugin-hostd-protocol/plugin-hostd.json}
 READY_TIMEOUT=${READY_TIMEOUT:-10}
+MIGRATE_TIMEOUT=${MIGRATE_TIMEOUT:-120}
+OPENING_LINE=${OPENING_LINE:-plugin-hostd: opening the qualification store}
 
 case "$PORT" in
 	'' | *[!0-9]*)
@@ -77,18 +87,29 @@ log="$PHD_STATE/plugin-hostd-$PORT.log"
 echo "Starting plugin-hostd on port $PORT${FEEDBACK_PORT:+ and $FEEDBACK_PORT} with $PHD_CONF" >&2
 plugin-hostd -n -p "$PORT" ${FEEDBACK_PORT:+-f "$FEEDBACK_PORT"} -c "$PHD_CONF" </dev/null >"$log" 2>&1 &
 pid=$!
-for ((i = 0; i < READY_TIMEOUT * 10; i++)); do
+limit=$((READY_TIMEOUT * 10))
+migrating=0
+for ((i = 0; i < limit; i++)); do
 	if grep -qxF "$ready_line" "$log"; then
 		echo "$pid"
 		exit 0
 	fi
 	if ! kill -0 "$pid" 2>/dev/null; then
 		wait "$pid"
-		echo "plugin-hostd exited with code $? before it was ready, see $log" >&2
+		echo "plugin-hostd exited with code $? before it was ready, last line of $log: $(tail -n 1 "$log")" >&2
 		exit 1
+	fi
+	last=$(tail -n 1 "$log")
+	if [[ $last == "$OPENING_LINE"* ]]; then
+		migrating=1
+		limit=$((MIGRATE_TIMEOUT * 10))
+	elif ((migrating)); then
+		migrating=0
+		limit=$((i + READY_TIMEOUT * 10))
 	fi
 	sleep 0.1
 done
-echo "plugin-hostd did not print '$ready_line' in $READY_TIMEOUT s, see $log" >&2
+last=$(tail -n 1 "$log")
+echo "plugin-hostd did not print '$ready_line' in $((i / 10)) s, its last log line: ${last:-(the log is empty)}" >&2
 kill -TERM "$pid" 2>/dev/null
 exit 1
