@@ -132,14 +132,14 @@ t_zynthian() { # Zynthian itself on B: the unit with pipewire-jack's libjack, ja
 			systemctl start zynthian
 			ok=no
 			for k in $(seq 1 240); do
-				jack_lsp -c 2>/dev/null | grep -A3 '^zynmixer_bus:output_a' | grep -qiE 'playback' && { ok=yes; break; }
+				timeout 3 jack_lsp -c 2>/dev/null | grep -A2 '^zynmixer_bus:output_00a' | grep -q 'system:playback_1' && { ok=yes; break; }
 				sleep 0.5
 			done
 			t1=$(date +%s%N)
 			sleep 10
 			jack_lsp -c > "$D/zynthian-$s-$i.connections" 2>&1
 			journalctl -u zynthian --since "@$((t0 / 1000000000))" --no-pager > "$D/zynthian-$s-$i.journal" 2>&1
-			say "zynthian $s run $i: mixer on the device $ok in $(( (t1 - t0) / 1000000 )) ms; active $(systemctl is-active zynthian); clients: $(jack_lsp 2>/dev/null | cut -d: -f1 | sort -u | tr '\n' ' '); connections: $(grep -c '^ ' "$D/zynthian-$s-$i.connections"); journal errors: $(grep -ciE 'error|exception|traceback' "$D/zynthian-$s-$i.journal")"
+			say "zynthian $s run $i: mixer on the device $ok in $(( (t1 - t0) / 1000000 )) ms; active $(systemctl is-active zynthian); clients: $(jack_lsp 2>/dev/null | cut -d: -f1 | sort -u | tr '\n' ' '); connections: $(grep -c '^ ' "$D/zynthian-$s-$i.connections"); journal errors: $(grep -iE 'error|exception|traceback' "$D/zynthian-$s-$i.journal" | grep -vc '(EE) error, (NI)')"
 			systemctl stop zynthian
 			if [ $s = A ]; then systemctl stop jack2; else
 				rm -f /run/systemd/system/zynthian.service.d/ab.conf
@@ -172,29 +172,74 @@ t_rate_live() { # quantum and rate changed while a client runs
 	down
 }
 
-t_hotplug() { # the Mbox 2 deauthorised and authorised again on the USB bus, server and a client running
+t_hotplug() { # the Mbox 2 deauthorised 3 s on the USB bus and authorised again, server and a client running
 	local u
 	u=$(mbox_usb)
-	[ -n "$u" ] || { say "hot-plug: Mbox 2 not found on USB"; return; }
+	[ -n "$u" ] && [ -e "/sys/bus/usb/devices/$u/authorized" ] || { say "hot-plug: Mbox 2 not found on USB"; return; }
 	for s in A B; do
 		up$s 48000 256 M2
-		$PROBE watch --secs 20 > "$D/hotplug-$s.txt" 2>&1 &
+		$PROBE watch --secs 25 > "$D/hotplug-$s.txt" 2>&1 &
 		w=$!
-		sleep 3
+		sleep 2
+		before=$(timeout 3 jack_lsp 2>/dev/null | grep -c '^system:playback')
 		echo 0 > "/sys/bus/usb/devices/$u/authorized"
-		sleep 4
-		echo 1 > "/sys/bus/usb/devices/$u/authorized"
+		sleep 3
+		gone=$(timeout 3 jack_lsp 2>/dev/null | grep -c '^system:playback'; echo "rc=${PIPESTATUS[0]}")
 		t0=$(date +%s%N)
+		echo 1 > "/sys/bus/usb/devices/$u/authorized"
 		back=never
-		for k in $(seq 1 100); do
-			if jack_lsp 2>/dev/null | grep -qiE 'mbox|M2|system:playback'; then back=$(( ($(date +%s%N) - t0) / 1000000 ))ms; break; fi
+		for k in $(seq 1 50); do
+			timeout 3 jack_lsp 2>/dev/null | grep -q '^system:playback' && { back=$(( ($(date +%s%N) - t0) / 1000000 ))ms; break; }
 			sleep 0.1
 		done
+		lvl=$([ "$back" != never ] && timeout 15 $PROBE level --tone-to system:playback_1 --from system:monitor_1 --secs 1 2>&1 | tail -1)
 		wait $w
 		srv=$(for p in $(cat "$AB_DIR/run/server.pids" 2>/dev/null); do kill -0 "$p" 2>/dev/null && echo alive || echo dead; done | tr '\n' ' ')
-		say "hot-plug $s: server $srv; client: $(tr '\n' ' ' < "$D/hotplug-$s.txt"); device ports back after replug: $back"
+		say "hot-plug $s: before $before playback ports; unplugged $(echo $gone | tr '\n' ' '); device back after replug: $back; tone after replug ${lvl:--} dBFS (B: the sink's monitor); server $srv; client: $(tr '\n' ' ' < "$D/hotplug-$s.txt")"
 		down
-		sleep 2
+		sleep 3
+	done
+}
+
+t_modhost() { # mod-host add/remove cycles, the effect linked before each remove (the jack_client_close path)
+	for s in A B; do
+		up$s 48000 256 Dummy
+		python3 - "$s" "$D" <<-'PY'
+		import socket, subprocess, sys, time
+		log = "%s/modhost-%s.log" % (sys.argv[2], sys.argv[1])
+		p = subprocess.Popen(["mod-host", "-n", "-p", "5890", "-f", "5891"], stdin=subprocess.PIPE, stdout=open(log, "w"),
+		                     stderr=subprocess.STDOUT, start_new_session=True)
+		for _ in range(100):
+		    if "ready" in open(log).read():
+		        break
+		    time.sleep(0.1)
+		fb = socket.create_connection(("127.0.0.1", 5891))
+		s = socket.create_connection(("127.0.0.1", 5890))
+		s.settimeout(15)
+		def call(line):
+		    s.sendall(line.encode() + b"\0")
+		    b = b""
+		    while b"\0" not in b:
+		        c = s.recv(4096)
+		        if not c:
+		            return "CLOSED"
+		        b += c
+		    return b.split(b"\0")[0].decode()
+		for i in range(20):
+		    a = call("add https://rpowell5064.github.io/guitaramp-suite/utility %d" % (100 + i))
+		    time.sleep(0.3)
+		    subprocess.run(["jack_connect", "effect_%d:out" % (100 + i), "system:playback_1"])
+		    subprocess.run(["jack_connect", "system:capture_1", "effect_%d:in" % (100 + i)])
+		    time.sleep(0.3)
+		    r = call("remove %d" % (100 + i))
+		    if p.poll() is not None or r == "CLOSED":
+		        print("mod-host add/remove %s: died at cycle %d (add %r, remove %r), exit %s" % (sys.argv[1], i, a, r, p.poll()))
+		        break
+		else:
+		    print("mod-host add/remove %s: 20 linked add/remove cycles, alive, last remove %r" % (sys.argv[1], r))
+		p.kill()
+		PY
+		down
 	done
 }
 
@@ -301,7 +346,7 @@ t_bluetooth() {
 	say "bluetooth: adapter $(ls /sys/class/bluetooth 2>/dev/null | tr '\n' ' '); bluetoothd $(systemctl is-active bluetooth 2>/dev/null); paired: $(timeout 5 bluetoothctl devices Paired 2>/dev/null | wc -l); libspa bluez5: $(ls /usr/lib/*/spa-0.2/bluez5/*.so 2>/dev/null | wc -l) plugins"
 }
 
-TESTS=${*:-"names freewheel transport internal ump netump engines rate_live hotplug second_device alsa_app filter_chain netmodules bluetooth zynthian"}
+TESTS=${*:-"names freewheel transport timebase_c internal ump netump engines modhost rate_live hotplug second_device alsa_app filter_chain netmodules bluetooth zynthian"}
 for t in $TESTS; do
 	"t_$t" 2>&1 | tee -a "$D/results.txt"
 done
