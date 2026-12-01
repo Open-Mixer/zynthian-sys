@@ -9,8 +9,9 @@
 #   release adds the testing source, disabled (/etc/apt/sources.list.d/
 #   openmixer-testing.sources); the recipe never enables or disables it;
 # - the packages config/openmixer-packages lists: plugin-hostd and its Python
-#   client, omx-clap-host (with omx-clap-scan), omx-plugins, omx-panel and
-#   plugin-qualify;
+#   client, omx-clap-host (with omx-clap-scan), omx-plugins, omx-panel,
+#   plugin-qualify and the control-surface libraries (libmackie, libsurface
+#   and its Mackie and Control|24 modules, libdiginet);
 # - ZYNTHIAN_PLUGIN_ENGINE and ZYNTHIAN_MODHOST_BACKEND (plugin-hostd) added to an
 #   existing zynthian_envars.sh;
 # - /zynthian/config/plugin-hostd.conf, from config/plugin-hostd.conf, when the
