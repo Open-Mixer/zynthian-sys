@@ -60,6 +60,10 @@ on.
   `deb-src` line and does nothing if the fix is already there. `zynthian_pipewire.sh jack-fix` accepts upstream
   1.6.10 or later, or a build whose changelog names the fix.
 - **pipewire-jack's libjack is not found** (`/usr/lib/*/pipewire-0.3/jack/libjack.so.0`).
+- **the card does not have the rate in `JACKD_OPTIONS` (`-r`).** `config` asks the card for its rates
+  (`aplay --dump-hw-params`) and refuses a rate outside them, so jack2.service fails at start and the journal says
+  what the card has, as jackd does. Without this PipeWire starts, reports the forced rate to JACK clients and runs
+  the card, and the graph, at another. A card that cannot be asked (busy, no `aplay`) is taken as before.
 
 If the card named in `JACKD_OPTIONS` does not exist, `config` warns and PipeWire starts without a device (jackd would
 not start at all).
