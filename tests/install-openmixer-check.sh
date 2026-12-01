@@ -40,12 +40,13 @@ recipe() {
 	PATH="$work/bin:$PATH" SYSTEMCTL_LOG="$work/systemctl.log" APT_LOG="$work/apt.log" APT_PIN="$work/apt-pin" \
 		TESTING_SOURCE="$work/openmixer-testing.sources" \
 		ZYNTHIAN_SYS_DIR=$SYS ZYNTHIAN_CONFIG_DIR=$work/config ZYNTHIAN_MY_DATA_DIR=$work/my-data \
+		SYSTEM_UNIT_DIRS="$work/units-a $work/units-b" \
 		QUALIFY_CONF=$work/qualify.conf OMX_PANEL_BASE=${OMX_PANEL_BASE:-$work/no-base} \
 		"$SYS/scripts/recipes/install_openmixer.sh" >"$work/recipe.log" 2>&1
 	echo $? >"$work/recipe.rc"
 }
 fresh() {
-	rm -rf "$work/config" "$work/my-data" "$work/qualify.conf" "$work/systemctl.log" "$work/apt.log" "$work/apt-pin" "$work/openmixer-testing.sources"
+	rm -rf "$work/config" "$work/my-data" "$work/qualify.conf" "$work/systemctl.log" "$work/apt.log" "$work/apt-pin" "$work/openmixer-testing.sources" "$work/units-a" "$work/units-b"
 	mkdir -p "$work/config"
 }
 
@@ -107,6 +108,24 @@ check "plugin-qualify-sync.timer is enabled" grep -qx 'enable plugin-qualify-syn
 check "plugin-qualify-sync.path is enabled" grep -qx 'enable plugin-qualify-sync.path' "$work/systemctl.log"
 check "no message about a plugin-qualify with no sync" bash -c '! grep -q "no qualification sync" "$1"' _ "$work/recipe.log"
 check "the step is marked done" grep -qx qualify-sync "$work/config/openmixer-defaults"
+
+echo "== the spool's system unit: enabled when plugin-qualify ships it, nothing when it does not (plugin-qualify#241)"
+fresh
+recipe
+check "an older plugin-qualify (no system unit): the unit is not enabled" bash -c '! grep -q "plugin-qualify-spool-system" "$1"' _ "$work/systemctl.log"
+check "an older plugin-qualify: no linger" bash -c '! grep -q "linger" "$1"' _ "$work/systemctl.log"
+check "an older plugin-qualify: the step is not marked, a later upgrade is picked up" bash -c '! grep -qx qualify-spool-system "$1"' _ "$work/config/openmixer-defaults"
+check "an older plugin-qualify: the run still succeeds" test "$(cat "$work/recipe.rc")" = 0
+mkdir -p "$work/units-b"
+touch "$work/units-b/plugin-qualify-spool-system.service"
+recipe
+check "the unit present: it is enabled" grep -qx 'enable plugin-qualify-spool-system.service' "$work/systemctl.log"
+check "the unit present: the report says so" grep -q "enabled plugin-qualify-spool-system.service" "$work/recipe.log"
+check "the unit present: no linger, no user-unit change" bash -c '! grep -q "linger\|--user" "$1"' _ "$work/systemctl.log"
+check "the unit present: the step is marked done" grep -qx qualify-spool-system "$work/config/openmixer-defaults"
+rm -f "$work/systemctl.log"
+recipe
+check "a second run does not enable it again" bash -c '! grep -q "plugin-qualify-spool-system" "$1"' _ "$work/systemctl.log"
 
 echo "== jackd2: the apt pin, and Debian's jackd2 replaced by the channel's"
 fresh

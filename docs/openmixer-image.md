@@ -42,7 +42,9 @@ card), loop-mounts both partitions and, in a `systemd-nspawn` of the root file s
    `openmixer`, so later updates on the device follow the forks;
 2. runs `update_zynthian_sys.sh`: this fork's system files, `config.txt` from its template, and
    `scripts/recipes/install_openmixer.sh` (the OpenMixer repository and packages, `ZYNTHIAN_MODHOST_BACKEND` and
-   `ZYNTHIAN_PLUGIN_ENGINE` set to plugin-hostd, `plugin-hostd.conf`, `qualify.conf`, the qualification sync enabled);
+   `ZYNTHIAN_PLUGIN_ENGINE` set to plugin-hostd, `plugin-hostd.conf`, `qualify.conf`, the qualification sync enabled, and the quick-check runner as a system service,
+   `plugin-qualify-spool-system.service`, when the installed plugin-qualify ships it: nobody logs in on a Zynthian, so the
+   user unit never runs; lingering is not turned on);
 3. runs `update_zynthian_code.sh` (the UI fork pulled, zyncoder and zynlibs rebuilt), then `install_openmixer.sh --upgrade`;
 4. clears the apt caches and lists, the logs and root's history, and adds the fork commits to `/zynthian/build_info.txt`.
 
