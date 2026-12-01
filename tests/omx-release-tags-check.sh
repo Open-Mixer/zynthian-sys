@@ -17,6 +17,8 @@ ROOT=$HERE/..
 TARGET=$ROOT/scripts/omx-release-target.sh
 TAG=$ROOT/scripts/omx-release-tag.sh
 UPDATER=$ROOT/scripts/update_zynthian.sh
+# The updater hands the last-tag step to this script (upstream moved it there)
+LAST=$ROOT/scripts/set_last_stable_tag.sh
 
 fails=0
 ok() { echo "ok   $*"; }
@@ -44,8 +46,10 @@ check "and the install recipe says nothing of a plugin-qualify with no sync" bas
 check "the README no longer names the follower" bash -c '! grep -q "omx-track" "$1"' _ "$ROOT/README.md"
 check "the README names the tag form" grep -q -- '<branch>-<release>-omx.<serial>' "$ROOT/README.md"
 check "an update upgrades the OpenMixer packages, once" test "$(grep -c 'install_openmixer.sh --upgrade' "$UPDATER")" = 1
-check "the updater asks the target script, in every repository, and has it take the fork's tags again" grep -q 'scripts/omx-release-target.sh" --fetch \. "\$ZYNTHIAN_STABLE_BRANCH"' "$UPDATER"
-check "the updater no longer takes the last tag of a plain sort" bash -c '! grep -q "stags\[-1\]" "$1"' _ "$UPDATER"
+check "the updater hands the last stable tag to set_last_stable_tag.sh" bash -c 'grep -A1 "^if \[\[ \"\$ZYNTHIAN_STABLE_TAG\" == \"last\" \]\]; then$" "$1" | grep -qx "  set_last_stable_tag.sh"' _ "$UPDATER"
+check "set_last_stable_tag.sh is executable" test -x "$LAST"
+check "it asks the target script, in every repository, and has it take the fork's tags again" grep -q 'scripts/omx-release-target.sh" --fetch \. "\$ZYNTHIAN_STABLE_BRANCH"' "$LAST"
+check "neither takes the last tag of a plain sort" bash -c '! grep -q "stags\[-1\]" "$1" "$2"' _ "$UPDATER" "$LAST"
 [ -x "$TARGET" ] && [ -x "$TAG" ] || { echo; echo "$fails failed (the scripts are missing: behaviour not run)"; exit 1; }
 
 # Behaviour against a local upstream and a local fork, with throwaway keys:
@@ -106,11 +110,10 @@ out=$(target 2>"$w/err")
 check "an upstream tag that lacks the device's tip is refused" grep -q "vangelis-2610.1 does not contain the tip this device runs ($(d rev-parse --short HEAD)), not taken" "$w/err"
 check "and ours is still the target" test "$out" = vangelis-2610-omx.1
 
-# the updater's own lines, run against the stand-in tree
-sed -n '/^if \[\[ "\$ZYNTHIAN_STABLE_TAG" == "last" \]\]; then$/,/^else$/p' "$UPDATER" | sed '$d' | sed "s|/zynthian/|$w/z/|" >"$w/block.sh"
-echo fi >>"$w/block.sh"
-check "the updater's tag block is found" test "$(grep -c 'for repo_dir in' "$w/block.sh")" = 1
-sed -i "s/^  for repo_dir in .*; do$/  for repo_dir in zui ; do/" "$w/block.sh"
+# the updater's own last-tag step, run against the stand-in tree
+sed "s|/zynthian/|$w/z/|" "$LAST" >"$w/block.sh"
+check "the last-tag loop is found" test "$(grep -c '^for repo_dir in .*; do$' "$w/block.sh")" = 1
+sed -i "s/^for repo_dir in .*; do$/for repo_dir in zui ; do/" "$w/block.sh"
 update() { ZYNTHIAN_STABLE_TAG=last ZYNTHIAN_STABLE_BRANCH=vangelis ZYNTHIAN_SYS_DIR=$ROOT FORK_URL_PATTERN=$pat RELEASE_KEYS=$keys bash "$w/block.sh" 2>&1; }
 out=$(update)
 check "the stock updater moves the device to our tag" test "$(head_of)" = "$(g rev-parse 'vangelis-2610-omx.1^{commit}')"
