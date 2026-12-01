@@ -6,7 +6,11 @@
 #                                every MOD GUI bundle in it
 #   omx-modgui-look.sh --apply   omx-modgui-sync again, in the recorded look,
 #                                when omx-plugins-lv2 changed since it was
-#                                applied (its plugins come and go); run by apt
+#                                applied (its plugins come and go)
+#   omx-modgui-look.sh --apply-background
+#                                what apt runs: --apply, but never in the
+#                                foreground. Returns at once; a refresh already
+#                                running is left to finish, never doubled
 #   omx-modgui-look.sh --show    the recorded look, else the declared default
 #   omx-modgui-look.sh --list    the looks omx-panel declares, one per line
 #
@@ -73,7 +77,24 @@ set_look() {
 	echo "$out"
 }
 
+# apply_background: start --apply apart from the caller (apt, under dpkg's lock) and return.
+# With systemd: a transient unit (one name, so never two at once), idle CPU class, collected
+# when it ends. Without it (chroot, image build): flock'd, detached. Never fails the caller.
+apply_background() {
+	local unit=omx-modgui-look-apply lock=${OMX_MODGUI_LOOK_LOCK:-/run/omx-modgui-look.lock}
+	if [ -d "${OMX_SYSTEMD_DIR:-/run/systemd/system}" ] && command -v systemd-run >/dev/null 2>&1; then
+		# a unit of that name already running makes systemd-run refuse: that is the "one at a time"
+		systemd-run --no-block --quiet --unit="$unit" --collect -p Nice=19 -p CPUSchedulingPolicy=idle \
+			-p IOSchedulingClass=idle "$(readlink -f "$0")" --apply >/dev/null 2>&1 || true
+	elif command -v flock >/dev/null 2>&1; then
+		( exec 9>"$lock" && flock -n 9 && exec nice -n 19 "$0" --apply ) >/dev/null 2>&1 </dev/null &
+		disown 2>/dev/null
+	fi
+	return 0
+}
+
 case ${1:-} in
+--apply-background) apply_background ;;
 --list) setting values ;;
 --show) recorded || setting default ;;
 --apply)
