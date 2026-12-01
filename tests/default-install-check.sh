@@ -86,6 +86,17 @@ assert_defaults() {
 		grep -q 'start --no-block omx-panel-sync.service' /usr/lib/systemd/system/plugin-qualify-sync.service.d/omx-panel-sync.conf
 	check "omx-panel-sync looks on Zynthian's LV2_PATH" \
 		grep -q "^Environment=LV2_PATH=/" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
+	# the generated bundles' folder (#76): on LV2_PATH, written by omx-panel-sync, searched by plugin-hostd, not watched
+	local generated
+	generated=$("$SYS_DIR/sbin/omx-modgui-look.sh" --dir)
+	check "the generated bundles' folder ($generated) is on Zynthian's LV2_PATH" \
+		bash -c 'case ":$1:" in *":$2:"*) true ;; *) false ;; esac' _ "$(envar "$ENVARS" LV2_PATH)" "$generated"
+	check "omx-panel-sync writes its bundles there, under the one lock" bash -c \
+		'grep -qx "Environment=MODGUI_DIR=$1" "$2" && grep -qx "ExecStart=/usr/bin/flock /run/lock/omx-modgui-sync.lock /usr/bin/omx-panel-sync" "$2" && test -x /usr/bin/flock' \
+		_ "$generated" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
+	check "plugin-qualify-sync.path does not watch it: the drop-in empties the list, then names every other folder" bash -c \
+		'f=/etc/systemd/system/plugin-qualify-sync.path.d/zynthian.conf; test "$(grep -m1 "^PathChanged" "$f")" = "PathChanged=" && ! grep -qx "PathChanged=$1" "$f" && grep -qx "PathChanged=/usr/local/lib/lv2" "$f"' \
+		_ "$generated"
 
 	# plugin-hostd.conf: Zynthian's directories (sbin/omx-search-paths.sh); qualify.conf names it
 	local lv2_path
