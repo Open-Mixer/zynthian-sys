@@ -84,6 +84,8 @@ An image builder can ship the image already qualified: after the setup script, r
 
 How the published image is built from upstream's release: [docs/openmixer-image.md](docs/openmixer-image.md).
 
+PipeWire in jack2's place, opt-in (jack2 stays the default): [docs/pipewire.md](docs/pipewire.md).
+
 ## plugin-hostd as the mod-host of MOD-UI
 
 MOD-UI talks to a mod-host on port 5555. `ZYNTHIAN_MODHOST_BACKEND` in `zynthian_envars.sh` picks what answers there:
