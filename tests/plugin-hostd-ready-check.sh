@@ -27,6 +27,7 @@ echo "# stand-in" >"$work/config/plugin-hostd.conf"
 cat >"$work/bin/plugin-hostd" <<'STUB'
 #!/bin/bash
 echo "$*" >>"$FAKE_ARGS"
+echo "${MODGUI_DIR:-}" >"$FAKE_ARGS.modgui-dir"
 sleep "${FAKE_DELAY:-0}"
 [ -n "$FAKE_SILENT" ] || echo "${FAKE_LINE:-plugin-hostd ready!}"
 exec -a plugin-hostd python3 -c 'import time; time.sleep(30)' "$@"
@@ -87,6 +88,8 @@ check "and prints the PID of the daemon it started" alive "$pid"
 check "without a feedback port the daemon has none" \
 	grep -qxF -- "-n -p 59557 -c $work/config/plugin-hostd.conf" "$work/args"
 check "its output is in a log of its own port" grep -qxF "fake-hostd is up" "$work/run/plugin-hostd-59557.log"
+check "the daemon, and so the generators it runs, has MODGUI_DIR: the generated bundles' folder ($("$SBIN/omx-modgui-look.sh" --dir))" \
+	test "$(cat "$work/args.modgui-dir")" = "$(env -u MODGUI_DIR "$SBIN/omx-modgui-look.sh" --dir)"
 out=$(FAKE_LINE="fake-hostd is up" env_run "$START" 59557 2>&1 >"$work/again"); rc=$?
 check "a daemon already on the port is success" test $rc = 0
 check "and no second one is started" test "$(wc -l <"$work/args")" = 1
