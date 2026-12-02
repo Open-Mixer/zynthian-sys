@@ -103,7 +103,9 @@ check "apt-get install $PKG returned in $took s (limit $APT_MAX), exit $rc" test
 wait_for 30 one_sync
 pid=$(sync_pid)
 check "  ... and the refresh runs meanwhile, in the unit $UNIT" bash -c 'systemctl -q is-active "$1" && [ -n "$2" ] && grep -q "$1" "/proc/$2/cgroup"' _ "$UNIT" "$pid"
-check "  ... at the lowest priority: $(ps -o ni=,cls= -p "$pid" | xargs) (nice 19, class IDL)" test "$(ps -o ni=,cls= -p "$pid" | xargs)" = "19 IDL"
+# ps prints "-" for the nice value of a process in the idle class: the value is read from /proc
+prio="nice $(awk '{ print $19 }' "/proc/$pid/stat" 2>/dev/null), class $(ps -o cls= -p "$pid" | xargs)"
+check "  ... at the lowest priority: $prio (nice 19, class IDL)" test "$prio" = "nice 19, class IDL"
 check "  ... apt's locks are free" bash -c 'flock -n /var/lib/dpkg/lock-frontend true'
 
 echo "-- one sync at a time"
@@ -128,6 +130,9 @@ check "  ... by a run of plugin-qualify-sync.service started after the install" 
 journalctl -u plugin-qualify-sync.service --since "$q0" --no-pager -o cat | grep -E 'quiet|plugins [0-9]' | tail -n 4 | sed 's/^/   | /'
 
 echo "-- a refresh cut short is taken up, not started again (#75)"
+# the pass queued above goes first: left waiting, it takes the lock the stopped refresh frees and writes the missing
+# bundles itself, and the refresh apt starts next finds nothing to write
+systemctl stop omx-panel-sync.service
 systemctl stop "$UNIT"; sleep 2
 cut=$(bundles)
 check "stopped mid-run: $cut of $before bundles there, no stamp, no sync" test "$cut" -lt "$before" -a ! -e "$STAMP" -a "$(syncs)" = 0
