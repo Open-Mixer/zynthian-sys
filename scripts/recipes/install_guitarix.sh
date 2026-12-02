@@ -13,6 +13,8 @@ if [ -d "guitarix" ]; then
 fi
 
 git clone https://github.com/brummer10/guitarix.git
+# Gx Tape Stereo calls the mono noiser's stereo entry (0) when built without SSE: a crash on its first block
+git -C guitarix apply "$ZYNTHIAN_RECIPE_DIR/patches/guitarix-gxtape_st-noiser.patch" || exit 1
 cd guitarix/trunk
 ./waf configure --no-standalone --no-lv2-gui --disable-sse --lv2dir=$ZYNTHIAN_PLUGINS_DIR/lv2 --no-avahi --no-bluez --no-faust --mod-lv2
 ./waf build -j 3

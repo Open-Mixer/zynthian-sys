@@ -1,0 +1,31 @@
+Gx Tape Stereo: the noiser of a build without SSE is mono, so run it on each channel
+
+gxtape_st.cpp calls wn->stereo_audio() when __SSE__ is not defined (aarch64,
+or any build configured with --disable-sse, as Zynthian's is). wn is
+noiser::plugin(), a mono Faust DSP whose Dsp() sets stereo_audio = 0, so
+the first block jumps to address 0: SIGSEGV in every host (mod-host,
+omx-clap-host, plugin-hostd's workers) on a Raspberry Pi 5. gxtape.lv2,
+the mono twin, runs the same noiser in place on its input with
+mono_audio(); this does that for each channel.
+
+Measured on a Pi 5 (aarch64), guitarix master 2a357f6, gxtape_st.so built
+alone with g++ -O2, 220 Hz + 1250 Hz at -18 dBFS in, 48 kHz / 256:
+unpatched, mod-host and omx-clap-host die with SIGSEGV on the first block;
+patched, both play, peak -2.8 dBFS, and plugin-hostd 0.23.4 own and chain
+-2.6 and -2.7 dBFS.
+
+--- a/trunk/src/LV2/gxtape_st.lv2/gxtape_st.cpp
++++ b/trunk/src/LV2/gxtape_st.lv2/gxtape_st.cpp
+@@ -130,8 +130,10 @@ void Gxtape_st::run_dsp_stereo(uint32_t n_samples)
+ {
+   if (n_samples< 1) return;
+ #ifndef __SSE__
+-  wn->stereo_audio(static_cast<int>(n_samples), input0,
+-                         input1, output0,output1,  wn);;
++  // noiser is a mono DSP: its stereo_audio is 0, and calling it crashes on the first block of every build without SSE
++  // (aarch64, --disable-sse); each channel gets the noise in place, as gxtape.lv2 does for its one channel
++  wn->mono_audio(static_cast<int>(n_samples), input0, input0, wn);
++  wn->mono_audio(static_cast<int>(n_samples), input1, input1, wn);
+ #endif
+   tape->stereo_audio(static_cast<int>(n_samples), input0,
+                         input1, output0,output1, tape);	
