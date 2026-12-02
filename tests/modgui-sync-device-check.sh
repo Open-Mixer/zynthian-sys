@@ -11,7 +11,8 @@
 # (they are made again), installs and removes one small package (PKG), and
 # installs a copy of one small LV2 plugin under a URI of its own (SRC_BUNDLE,
 # SRC_URI), which it removes at the end. It takes about N x 15 s plus the
-# qualification of one plugin. Nothing else may be syncing when it starts.
+# qualification of one plugin. It starts only when no sync and no qualification
+# runs or is queued, and nothing of an earlier run is left (it waits 15 minutes).
 #
 #   N           bundles deleted to give the sync work     24
 #   PKG         the package apt installs and removes      sl
@@ -56,7 +57,21 @@ qualified() { python3 -c 'import json, sys; sys.exit(0 if "lv2:" + sys.argv[2] i
 qualify_runs() { journalctl -u plugin-qualify-sync.service --since "$1" --no-pager -o cat 2>/dev/null | grep -c '^Starting plugin-qualify-sync.service'; }
 wait_for() { local t=$1; shift; while [ "$t" -gt 0 ]; do "$@" && return 0; sleep 5; t=$((t - 5)); done; return 1; }
 one_sync() { [ "$(syncs)" = 1 ]; }
-idle() { [ "$(syncs)" = 0 ] && ! systemctl -q is-active "$UNIT" omx-panel-sync.service plugin-qualify-sync.service; }
+# is-active is false for a oneshot unit while it runs (it is "activating"), and a start that waits for another unit
+# is only a job: both are read here, or the run starts in the middle of a pass
+resting() {
+	local u
+	for u in "$UNIT.service" omx-panel-sync.service plugin-qualify-sync.service; do
+		case "$(systemctl show -p ActiveState --value "$u")" in active | activating | deactivating | reloading) return 1 ;; esac
+		systemctl list-jobs --no-legend --no-pager | grep -qF "$u" && return 1
+	done
+	return 0
+}
+idle() { [ "$(syncs)" = 0 ] && resting; }
+# what an earlier run leaves until the passes after it have ended: the copy's entry and the MOD GUI made for it
+proof_gui() { grep -qsxF "$PROOF_URI" "$GEN"/*.lv2/.omx-modgui-sync; }
+clean() { [ ! -e "$PROOF_BUNDLE" ] && ! qualified && ! proof_gui; }
+settled() { idle && clean && sleep 15 && idle && clean; }
 
 cleanup() {
 	rm -rf "$PROOF_BUNDLE"
@@ -84,7 +99,8 @@ uri = open(sorted(glob.glob(sys.argv[1] + "/omx-modgui-*.lv2/.omx-modgui-sync"))
 p = w.get_all_plugins().get_by_uri(w.new_uri(uri))
 sys.exit(0 if p is not None and p.get_value(gui) is not None and len(p.get_value(gui)) > 0 else 1)' "$GEN"
 [ "$fails" = 0 ] || { echo "modgui-sync-device-check: $fails failed before the run: nothing was changed"; exit 1; }
-wait_for 600 idle || { echo "a sync is still running after 10 minutes: not started" >&2; exit 2; }
+wait_for 900 settled || { echo "after 15 minutes a sync or a qualification still runs, or an earlier run's copy is still there: not started" >&2; exit 2; }
+before=$(bundles)
 
 if [ "${SABOTAGE:-}" = watched ]; then
 	saved_lv2_path=$(conf "$PHD_CONF" lv2_path)
@@ -104,7 +120,7 @@ wait_for 30 one_sync
 pid=$(sync_pid)
 check "  ... and the refresh runs meanwhile, in the unit $UNIT" bash -c 'systemctl -q is-active "$1" && [ -n "$2" ] && grep -q "$1" "/proc/$2/cgroup"' _ "$UNIT" "$pid"
 # ps prints "-" for the nice value of a process in the idle class: the value is read from /proc
-prio="nice $(awk '{ print $19 }' "/proc/$pid/stat" 2>/dev/null), class $(ps -o cls= -p "$pid" | xargs)"
+prio="nice $(awk '{ print $19 }' "/proc/$pid/stat" 2>/dev/null), class $(ps -o cls= -p "${pid:-0}" 2>/dev/null | xargs)"
 check "  ... at the lowest priority: $prio (nice 19, class IDL)" test "$prio" = "nice 19, class IDL"
 check "  ... apt's locks are free" bash -c 'flock -n /var/lib/dpkg/lock-frontend true'
 
