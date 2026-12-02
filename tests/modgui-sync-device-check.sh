@@ -20,7 +20,11 @@
 #   SRC_BUNDLE  the plugin copied                         /usr/lib/lv2/bentdelay.lv2
 #   SRC_URI     its URI
 #   SABOTAGE=watched   put the generated folder back on plugin-hostd's list for
-#                      the run: the qualification arm must then FAIL (the defect)
+#                      the run, and keep sbin/omx-search-paths.sh from taking it
+#                      off again when plugin-qualify-sync starts: the
+#                      qualification arm must then FAIL (the defect), and with
+#                      it the arm of omx-panel-sync.service at the lock, whose
+#                      start is ordered after a qualification that never begins
 #******************************************************************************
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -37,6 +41,8 @@ STAMP=/var/lib/omx/modgui-look.applied
 STATE=/var/lib/omx/qualify-sync.json
 PHD_CONF=/zynthian/config/plugin-hostd.conf
 ENVARS=/zynthian/config/zynthian_envars.sh
+SABOTAGE_DROPIN=/run/systemd/system/plugin-qualify-sync.service.d/zz-sabotage-76.conf
+SABOTAGE_DIR=/run/omx-sabotage-76
 
 fails=0
 ok() { echo "ok   $*"; }
@@ -75,7 +81,12 @@ settled() { idle && clean && sleep 15 && idle && clean; }
 
 cleanup() {
 	rm -rf "$PROOF_BUNDLE"
-	[ "${SABOTAGE:-}" = watched ] && [ -n "${saved_lv2_path:-}" ] && sed -i "s|^lv2_path[[:space:]].*|lv2_path $saved_lv2_path|" "$PHD_CONF" && systemctl daemon-reload
+	rm -rf "${work:-}"
+	if [ "${SABOTAGE:-}" = watched ] && [ -n "${saved_lv2_path:-}" ]; then
+		rm -f "$SABOTAGE_DROPIN"; rmdir "${SABOTAGE_DROPIN%/*}" "$SABOTAGE_DIR" 2>/dev/null
+		sed -i "s|^lv2_path[[:space:]].*|lv2_path $saved_lv2_path|" "$PHD_CONF"
+		systemctl daemon-reload
+	fi
 	dpkg-query -W -f='${Status}' "$PKG" 2>/dev/null | grep -q '^install ok installed' && apt-get remove -y -qq "$PKG" >/dev/null 2>&1
 }
 trap cleanup EXIT
@@ -104,8 +115,12 @@ before=$(bundles)
 
 if [ "${SABOTAGE:-}" = watched ]; then
 	saved_lv2_path=$(conf "$PHD_CONF" lv2_path)
+	# the unit's ExecStartPre (sbin/omx-search-paths.sh) takes the folder named by MODGUI_DIR off the list at every
+	# start: given another folder to take off, it leaves this one on, as the script before the fix did
+	mkdir -p "$SABOTAGE_DIR" "${SABOTAGE_DROPIN%/*}"
+	printf '[Service]\nEnvironment=MODGUI_DIR=%s\n' "$SABOTAGE_DIR" >"$SABOTAGE_DROPIN"
 	sed -i "s|^lv2_path[[:space:]].*|lv2_path $saved_lv2_path:$GEN|" "$PHD_CONF" && systemctl daemon-reload
-	say "SABOTAGE: $GEN is back on plugin-hostd's list, as before the fix"
+	say "SABOTAGE: $GEN is back on plugin-hostd's list and stays there, as before the fix"
 fi
 
 echo "-- apt returns while the refresh runs in the background (#75)"
@@ -151,6 +166,8 @@ echo "-- a refresh cut short is taken up, not started again (#75)"
 systemctl stop omx-panel-sync.service
 systemctl stop "$UNIT"; sleep 2
 cut=$(bundles)
+# the bundles there at the cut, and the moment: one written again has a marker newer than it
+work=$(mktemp -d); find "$GEN" -maxdepth 2 -name .omx-modgui-sync | sort >"$work/kept"; touch "$work/cut"; sleep 1
 check "stopped mid-run: $cut of $before bundles there, no stamp, no sync" test "$cut" -lt "$before" -a ! -e "$STAMP" -a "$(syncs)" = 0
 t0=$(date +%s); r0=$(date '+%F %T')
 apt-get install -y -qq "$PKG" >/dev/null 2>&1
@@ -160,8 +177,12 @@ summary=$(journalctl -u "$UNIT" --since "$r0" --no-pager -o cat | grep -E '[0-9]
 [ -n "$summary" ] || summary=$(journalctl --since "$r0" --no-pager -o cat | grep -E 'omx-modgui-sync: [0-9]+ written, [0-9]+ up to date' | tail -n 1)
 say "its summary: $summary"
 written=$(sed -n 's/.*[^0-9]\([0-9]\{1,\}\) written.*/\1/p' <<<"$summary"); fresh=$(sed -n 's/.*[^0-9]\([0-9]\{1,\}\) up to date.*/\1/p' <<<"$summary")
-check "it wrote only what was missing (${written:-?} written, at most $((before - cut + 5))) and left the rest (${fresh:-?} up to date, at least $cut)" \
-	test -n "$written" -a "${written:-999999}" -le "$((before - cut + 5))" -a "${fresh:-0}" -ge "$cut"
+# "up to date" is not the count of the bundles left alone: a bundle whose descriptor was replaced and that cannot be
+# drawn from the new one stays where it is, counted with the ones with nothing to draw. The bundles themselves are read.
+again=0; gone=0
+while read -r m; do if [ ! -e "$m" ]; then gone=$((gone + 1)); elif [ "$m" -nt "$work/cut" ]; then again=$((again + 1)); fi; done <"$work/kept"
+check "it wrote only what was missing (${written:-?} written, at most $((before - cut + 5))) and left the $cut that were there ($again written again, $gone gone; ${fresh:-?} up to date)" \
+	test -n "$written" -a "${written:-999999}" -le "$((before - cut + 5))" -a "$again" = 0 -a "$gone" = 0
 check "the stamp is written and every bundle is back ($(bundles) of $before)" test -s "$STAMP" -a "$(bundles)" -ge "$before"
 
 echo "modgui-sync-device-check: $fails failed"
