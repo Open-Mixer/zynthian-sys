@@ -23,6 +23,10 @@
 #   chosen by hand stays.
 # - jackd2 from the OpenMixer channel, with the jack2 metadata fix, and the
 #   apt pin that keeps it (etc/apt/preferences.d/openmixer-jackd2);
+# - linuxsampler and linuxsampler-lv2 from the OpenMixer channel, with
+#   LinuxSampler's r3593 (SFZ regions on two controllers), and the apt pin
+#   that keeps them (etc/apt/preferences.d/openmixer-linuxsampler), when
+#   installed;
 # - an apt hook that keeps the MOD GUI look chosen with
 #   sbin/omx-modgui-look.sh after a package update (omx-modgui-sync), and now:
 #   in the background, never under dpkg's lock; the generated bundles in their
@@ -188,38 +192,51 @@ if is_installed omx-clap-host && ! command -v omx-clap-scan >/dev/null; then
 	note "omx-clap-scan is missing from omx-clap-host $(version_of omx-clap-host)"
 fi
 
+# channel_fix <pin> <installed pin> <fix> <package>...: a build in the OpenMixer
+# channel that carries a fix the distribution's does not. The apt pin
+# etc/apt/preferences.d/<pin> is put back at every run, and each <package>
+# installed from elsewhere (no +omx in its version) is replaced by the
+# channel's as soon as the channel serves one. A package not installed stays
+# not installed. Answers 0 when it replaced one.
+channel_fix() {
+	local pin=$1 dest=$2 fix=$3 p stale=() before now
+	shift 3
+	if ! cmp -s "$ZYNTHIAN_SYS_DIR/etc/apt/preferences.d/$pin" "$dest"; then
+		mkdir -p "$(dirname "$dest")"
+		cp "$ZYNTHIAN_SYS_DIR/etc/apt/preferences.d/$pin" "$dest"
+		change "apt pin $dest: $1 from the OpenMixer channel"
+	fi
+	for p; do
+		is_installed "$p" || continue
+		case "$(version_of "$p")" in *+omx*) ;; *) stale+=("$p") ;; esac
+	done
+	[ ${#stale[@]} -gt 0 ] || return 1
+	before=$(version_of "${stale[0]}")
+	if ! apt-get -y update >/dev/null || ! apt-get "${APT_OPTS[@]}" install "${stale[@]}" >/dev/null; then
+		note "could not install ${stale[*]} from the OpenMixer channel: the next run tries again"
+		return 1
+	fi
+	now=$(version_of "${stale[0]}")
+	if [ "$now" = "$before" ]; then
+		note "the OpenMixer channel serves no ${stale[0]} with $fix yet: ${stale[0]} $before stays"
+		return 1
+	fi
+	change "${stale[0]} $before -> $now ($fix)"
+}
+
 # jackd2 with the jack2 metadata fix (zynthian-sys#24): Debian's strands the
 # Berkeley DB mutexes of every JACK client that dies without closing, until no
-# client can open the metadata store (BDB2034). The apt pin prefers the
-# channel's jackd2; it is put back at every run, and an installed Debian jackd2
-# is replaced by the channel's as soon as the channel serves one.
+# client can open the metadata store (BDB2034).
+# LinuxSampler with its svn r3593 (zynthian-sys#93): KXStudio's 2.1.1 dies
+# loading an SFZ gated by two controllers, Zynthian's Accurate Salamander Grand
+# among them. Open-Mixer/.github packaging/jackd2 and packaging/linuxsampler.
 APT_PIN=${APT_PIN:-/etc/apt/preferences.d/openmixer-jackd2}
+LS_APT_PIN=${LS_APT_PIN:-/etc/apt/preferences.d/openmixer-linuxsampler}
 jackd_changed=0
+ls_changed=0
 if [ "$failed" = 0 ] && is_installed openmixer-release; then
-	if ! cmp -s "$ZYNTHIAN_SYS_DIR/etc/apt/preferences.d/openmixer-jackd2" "$APT_PIN"; then
-		mkdir -p "$(dirname "$APT_PIN")"
-		cp "$ZYNTHIAN_SYS_DIR/etc/apt/preferences.d/openmixer-jackd2" "$APT_PIN"
-		change "apt pin $APT_PIN: jackd2 from the OpenMixer channel"
-	fi
-	if is_installed jackd2; then
-		jackd_before=$(version_of jackd2)
-		case "$jackd_before" in
-		*+omx*) ;;
-		*)
-			if apt-get -y update >/dev/null && apt-get "${APT_OPTS[@]}" install jackd2 libjack-jackd2-0 >/dev/null; then
-				jackd_now=$(version_of jackd2)
-				if [ "$jackd_now" != "$jackd_before" ]; then
-					change "jackd2 $jackd_before -> $jackd_now (the metadata fix)"
-					jackd_changed=1
-				else
-					note "the OpenMixer channel serves no jackd2 with the metadata fix yet: jackd2 $jackd_before stays"
-				fi
-			else
-				note "could not install jackd2 from the OpenMixer channel: the next run tries again"
-			fi
-			;;
-		esac
-	fi
+	channel_fix openmixer-jackd2 "$APT_PIN" "the metadata fix" jackd2 libjack-jackd2-0 && jackd_changed=1
+	channel_fix openmixer-linuxsampler "$LS_APT_PIN" "the SFZ fix r3593" linuxsampler linuxsampler-lv2 && ls_changed=1
 fi
 
 #------------------------------------------------------------------------------
@@ -456,6 +473,9 @@ if [ "$modhost_changed" = 1 ] || [ "$phd_changed" = 1 ]; then
 fi
 if [ "$jackd_changed" = 1 ]; then
 	echo "  jackd was not restarted: the new jackd2 applies from its next start (a reboot)"
+fi
+if [ "$ls_changed" = 1 ]; then
+	echo "  a LinuxSampler already running keeps the old one: the new one applies from its next start"
 fi
 if [ "$look_changed" = 1 ]; then
 	echo "  zynthian was not restarted: the UI look applies from its next start"
