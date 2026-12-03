@@ -47,6 +47,10 @@ jobs:
         run: tests/guitar-rack-example-check.sh
       - name: Every check script runs here, or says what device it needs
         run: tests/ci-runs-every-check.sh
+      - name: Dexed's recipe patch starts its engine pointer NULL, on Dexed's own source (red unpatched)
+        run: apt-get install -y --no-install-recommends g++ && tests/dexed-core-null-check.sh
+      - name: The Dexed check passes shellcheck (warnings and errors)
+        run: shellcheck -S warning tests/dexed-core-null-check.sh scripts/recipes/install_dexed_lv2.sh
       - name: The first install takes only the signed openmixer-release
         run: tests/omx-fetch-release-check.sh
       - name: Zynthian's plugin directories go to plugin-hostd.conf, and out of qualify.conf
