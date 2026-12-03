@@ -9,7 +9,10 @@
 # SIGSEGV in sfz::LookupTable::LookupTable. Zynthian's Accurate Salamander
 # Grand is one (locc22 and on_locc64 on its pedal-noise regions). LinuxSampler
 # fixed it in svn r3593, released in 2.2.0; KXStudio's 2.1.1 does not have it.
-# Until a LinuxSampler with it is on the image, this check is red on the piano.
+# The OpenMixer channel's 5:2.1.1-1kxstudio2+omx1 and 5:2.1.1-1kxstudio5+omx1
+# do (Open-Mixer/.github#401), and scripts/recipes/install_openmixer.sh puts
+# them in KXStudio's place. Until they are on the device, this check is red on
+# the piano.
 #
 # For each form, on a private dummy JACK server (48 kHz / 256): the LSCP load
 # must answer OK, and C4 is played at velocity 20, 64 and 127. Each peak must
@@ -22,6 +25,19 @@
 # form jalv and linuxsampler.lv2 on LV2_PATH; without the plugin that form is
 # skipped, saying so. Port 8888 must be free: the plugin's LSCP server always
 # takes it. Nothing is installed or left running.
+#
+# Port 8888 (measured on the Pi 5, 2026-12-03, KXStudio's linuxsampler-lv2;
+# the code is the same in 2.2.0): every linuxsampler.lv2 instance in one
+# process shares one sampler and one LSCP server, on 127.0.0.1:8888, a
+# constant. A second PROCESS that loads the plugin while another holds 8888
+# blocks in instantiate: LSCPServer retries the bind, and the host gets no
+# JACK ports. One second jalv waited this way for 10 minutes, then came up
+# within a second of the first exiting. The bind has no SO_REUSEADDR, so a
+# socket the last instance left in TIME_WAIT blocks the next one the same way.
+# LinuxSampler gives up after LSCP_SERVER_BIND_TIMEOUT (180 s) with exit(),
+# which ends the whole host process. So one host process per device may carry
+# linuxsampler.lv2, and the native engine is not involved: it takes
+# --lscp-port 6688.
 #
 #   tests/linuxsampler-sfz-device-check.sh
 #   LS_BIN=<linuxsampler> LS_LIB=<dir of liblinuxsampler.so.5> LV2_PATH=<dirs> tests/linuxsampler-sfz-device-check.sh
