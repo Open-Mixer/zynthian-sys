@@ -34,10 +34,11 @@
 # JACK ports. One second jalv waited this way for 10 minutes, then came up
 # within a second of the first exiting. The bind has no SO_REUSEADDR, so a
 # socket the last instance left in TIME_WAIT blocks the next one the same way.
-# LinuxSampler gives up after LSCP_SERVER_BIND_TIMEOUT (180 s) with exit(),
-# which ends the whole host process. So one host process per device may carry
-# linuxsampler.lv2, and the native engine is not involved: it takes
-# --lscp-port 6688.
+# The source says the retry gives up after LSCP_SERVER_BIND_TIMEOUT (180 s)
+# with exit(), which would end the whole host process. The measured process
+# had not given up after 10 minutes. Either way, only one host process per
+# device can carry linuxsampler.lv2. The native engine is not involved: it
+# takes --lscp-port 6688.
 #
 #   tests/linuxsampler-sfz-device-check.sh
 #   LS_BIN=<linuxsampler> LS_LIB=<dir of liblinuxsampler.so.5> LV2_PATH=<dirs> tests/linuxsampler-sfz-device-check.sh
