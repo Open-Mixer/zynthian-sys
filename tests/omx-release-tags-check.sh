@@ -46,7 +46,7 @@ check "and the install recipe says nothing of a plugin-qualify with no sync" bas
 check "the README no longer names the follower" bash -c '! grep -q "omx-track" "$1"' _ "$ROOT/README.md"
 check "the README names the tag form" grep -q -- '<branch>-<release>-omx.<serial>' "$ROOT/README.md"
 check "an update upgrades the OpenMixer packages, once" test "$(grep -c 'install_openmixer.sh --upgrade' "$UPDATER")" = 1
-check "the updater hands the last stable tag to set_last_stable_tag.sh" bash -c 'grep -A1 "^if \[\[ \"\$ZYNTHIAN_STABLE_TAG\" == \"last\" \]\]; then$" "$1" | grep -qx "  set_last_stable_tag.sh"' _ "$UPDATER"
+check "the updater hands the last stable tag to set_last_stable_tag.sh" bash -c 'grep -A1 "^if \[\[ \"\$ZYNTHIAN_STABLE_TAG\" == \"last\" \]\]; then$" "$1" | grep -qE "^[[:space:]]+set_last_stable_tag\.sh$"' _ "$UPDATER"
 check "set_last_stable_tag.sh is executable" test -x "$LAST"
 check "it asks the target script, in every repository, and has it take the fork's tags again" grep -q 'scripts/omx-release-target.sh" --fetch \. "\$ZYNTHIAN_STABLE_BRANCH"' "$LAST"
 check "neither takes the last tag of a plain sort" bash -c '! grep -q "stags\[-1\]" "$1" "$2"' _ "$UPDATER" "$LAST"
