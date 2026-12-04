@@ -16,3 +16,5 @@ cmake ..
 make -j 4
 make install
 
+# The LV2 plugin lives in sfizz-ui
+$ZYNTHIAN_RECIPE_DIR/install_sfizz_lv2.sh
