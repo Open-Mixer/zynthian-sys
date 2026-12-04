@@ -343,6 +343,11 @@ if apply_patch "20261129.1" all; then
 	EOF
 fi
 
+# Sfizz's LV2 plugin, built from sfizz-ui (install_sfizz.sh builds the library and sfizz_jack only)
+if apply_patch "20261204.1" all; then
+	$ZYNTHIAN_RECIPE_DIR/install_sfizz_lv2.sh
+fi
+
 # -----------------------------------------------------------------------------
 # Template Patches
 # -----------------------------------------------------------------------------
