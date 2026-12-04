@@ -30,6 +30,7 @@
 
 ZYNTHIAN_CONFIG_DIR=${ZYNTHIAN_CONFIG_DIR:-/zynthian/config}
 ZYNTHIAN_SYS_DIR=${ZYNTHIAN_SYS_DIR:-/zynthian/zynthian-sys}
+ZYNTHIAN_SW_DIR=${ZYNTHIAN_SW_DIR:-/zynthian/zynthian-sw}
 
 PORT=$1
 FEEDBACK_PORT=$2
@@ -87,6 +88,25 @@ ready_line=$(declared_ready_line) || exit 1
 # their default, which plugin-qualify-sync.path watches (#76)
 MODGUI_DIR=${MODGUI_DIR:-$("$(dirname "$(readlink -f "$0")")/omx-modgui-look.sh" --dir)}
 [ -n "$MODGUI_DIR" ] && export MODGUI_DIR
+# Pianoteq's LV2 is left out of LV2_PATH (install_pianoteq_binary.sh), so that jalv offers only the native
+# Pianoteq engine. A plugin-hostd chain can run it, so the daemon alone is given the directory of the bundle the
+# installed Pianoteq ships (the recipe unpacks one binary directory, the machine's).
+pianoteq_lv2_dir() {
+	local bundle
+	for bundle in "$ZYNTHIAN_SW_DIR"/pianoteq/*/*.lv2; do
+		if [ -f "$bundle/manifest.ttl" ]; then
+			dirname "$bundle"
+			return 0
+		fi
+	done
+	return 1
+}
+if ptq_dir=$(pianoteq_lv2_dir); then
+	case ":$LV2_PATH:" in
+		*":$ptq_dir:"*) ;;
+		*) export LV2_PATH="${LV2_PATH:+$LV2_PATH:}$ptq_dir" ;;
+	esac
+fi
 
 mkdir -p "$PHD_STATE"
 log="$PHD_STATE/plugin-hostd-$PORT.log"
