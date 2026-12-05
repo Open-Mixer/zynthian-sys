@@ -357,6 +357,12 @@ if apply_patch "20261203.1" all; then
 	fi
 fi
 
+# Dexed from source with its recipe patch, over the prebuilt that crashes on the first note (omx-clap-core#298)
+if apply_patch "20261205.1" all; then
+	$ZYNTHIAN_RECIPE_DIR/install_dexed_lv2.sh
+	regenerate_lv2_presets.sh "https://github.com/dcoredump/dexed.lv2"
+fi
+
 # -----------------------------------------------------------------------------
 # Template Patches
 # -----------------------------------------------------------------------------
