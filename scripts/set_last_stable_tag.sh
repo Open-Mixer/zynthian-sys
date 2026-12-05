@@ -21,7 +21,25 @@
 # For a full copy of the GNU General Public License see the LICENSE.txt file.
 # ****************************************************************************
 
-for repo_dir in 'zynthian-ui' 'zynthian-help' 'zynthian-sys' 'zynthian-webconf' 'zynthian-data' 'zyncoder' ; do
+#------------------------------------------------------------------------------
+# Enable strict mode and Catch errors with trap
+#------------------------------------------------------------------------------
+
+set -euo pipefail
+set -o errtrace
+
+function catch_error {
+	echo "Error Catched! Aborting Set Last Stable Tag ...";
+	exit 1
+}
+
+trap "catch_error" ERR
+
+#------------------------------------------------------------------------------
+# Set all repositories in the last stable tag.
+#------------------------------------------------------------------------------
+
+for repo_dir in 'zynthian-sys' 'zyncoder' 'zynthian-ui' 'zynthian-help' 'zynthian-webconf' 'zynthian-data' ; do
     echo "Checking '$repo_dir' for stable tag-releases ..."
     pushd /zynthian/$repo_dir > /dev/null
     # Take last tag
@@ -37,9 +55,17 @@ for repo_dir in 'zynthian-ui' 'zynthian-help' 'zynthian-sys' 'zynthian-webconf' 
     if [[ "$branch" != "$last_stag" ]]; then
         echo -e "Upgrading '$repo_dir' to tag release '$last_stag' ..."
         git checkout .
-        git branch -D $last_stag
+        git branch -D $last_stag 2>/dev/null || true
         git checkout tags/$last_stag -b $last_stag
-        git branch -D $branch
+        git branch -D $branch 2>/dev/null || true
     fi
     popd > /dev/null
 done
+
+# -----------------------------------------------------------------------------
+# Disable strict mode and error trap
+# -----------------------------------------------------------------------------
+
+set +eu
+trap - ERR
+
