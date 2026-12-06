@@ -1,7 +1,7 @@
 #!/bin/bash
 #******************************************************************************
 # The native engines' LV2 forms reach an image (zynthian-sys#92). The update
-# patch 20261203.1 of scripts/update_zynthian_recipes.sh, run as written in a
+# patch 20261204.2 of scripts/update_zynthian_recipes.sh, run as written in a
 # sandbox (apt-get and apt-mark are stand-ins that log their arguments):
 #   - installs zynaddsubfx-lv2 from Debian's trixie, named by release, so
 #     KXStudio's 5:3.0.5 cannot win by its epoch, and holds it;
@@ -16,7 +16,7 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 UPDATE=$HERE/../scripts/update_zynthian_recipes.sh
 SETBFREE=$HERE/../scripts/recipes/install_setbfree.sh
-PATCH=20261203.1
+PATCH=20261204.2
 
 fails=0
 ok() { echo "ok   $*"; }
