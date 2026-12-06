@@ -343,9 +343,20 @@ if apply_patch "20261129.1" all; then
 	EOF
 fi
 
+# Install patch to fix sysex handling in jackrtpmidid
+if apply_patch "20261203.1"; then
+	$ZYNTHIAN_RECIPE_DIR/install_jackrtpmidid.sh
+fi
+
+# Update jalv to support -p option
+if apply_patch "20261204.1" "all"; then
+    $ZYNTHIAN_RECIPE_DIR/install_lv2_just_jalv.sh
+fi
+
 # The native engines' LV2 forms, so a plugin-hostd chain can offer them: ZynAddSubFX LV2 from Debian (KXStudio's
-# 5:3.0.5 wins by its epoch otherwise, so it is held, as the setup does) and setBfree's b_synth from its build tree
-if apply_patch "20261203.1" all; then
+# 5:3.0.5 wins by its epoch otherwise, so it is held, as the setup does) and setBfree's b_synth from its build tree;
+# patch level 20261204.2, after tomita's 20261203.1 and 20261204.1, so a device on tomita's levels still runs it
+if apply_patch "20261204.2" all; then
 	apt-get -y update --allow-releaseinfo-change
 	apt-get -y install zynaddsubfx-lv2/trixie
 	apt-mark hold zynaddsubfx-lv2
