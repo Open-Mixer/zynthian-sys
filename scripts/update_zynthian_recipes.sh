@@ -380,6 +380,16 @@ if apply_patch "20261206.1" all; then
 	$ZYNTHIAN_RECIPE_DIR/install_sfizz_lv2.sh
 fi
 
+# Once, on a fork device whose level was already past tomita's 20261203.1 and 20261204.1 when they
+# arrived (the fork had numbered its own patches 20261203.1 and 20261205.1): run tomita's two recipes
+# it skipped. Tomita's blocks above stay as tomita writes them; the markers make it one time.
+if [[ "$force_skip_patches" != "1" ]]; then
+	"$ZYNTHIAN_SYS_DIR/sbin/omx-rerun-levels.sh" "$current_patchlevel" "$prebuilt_patches" \
+		"$ZYNTHIAN_CONFIG_DIR/omx-rerun-levels" \
+		"20261203.1:arm:$ZYNTHIAN_RECIPE_DIR/install_jackrtpmidid.sh" \
+		"20261204.1:all:$ZYNTHIAN_RECIPE_DIR/install_lv2_just_jalv.sh"
+fi
+
 # -----------------------------------------------------------------------------
 # Template Patches
 # -----------------------------------------------------------------------------

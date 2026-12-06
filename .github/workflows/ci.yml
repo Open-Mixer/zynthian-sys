@@ -63,6 +63,10 @@ jobs:
         run: tests/pipewire-option-check.sh
       - name: The PipeWire option and its check pass shellcheck (warnings and errors)
         run: shellcheck -S warning sbin/zynthian_pipewire.sh tests/pipewire-option-check.sh
+      - name: tomita's update levels 20261203.1 and 20261204.1 run once on a fork device that skipped them
+        run: tests/omx-rerun-levels-check.sh
+      - name: The re-run of skipped levels and its check pass shellcheck (warnings and errors)
+        run: shellcheck -S warning sbin/omx-rerun-levels.sh tests/omx-rerun-levels-check.sh
       - name: The UI looks are generated and pinned; stock is zynthian-ui's own; omx-ui-look.sh writes a look whole
         run: |
           curl -fsSL https://raw.githubusercontent.com/Open-Mixer/zynthian-ui/openmixer/zyngui/zynthian_gui_config.py > /tmp/zynthian_gui_config.py
