@@ -1,0 +1,145 @@
+### features.log
+port names A: physical playback 'system:playback_1'; system:playback_1 resolves: no; aliases: 8
+  get_port_by_name('system:playback_1') -> system:playback_1
+  midi physical: ['system:midi_capture_1', 'system:midi_playback_1', 'system:midi_capture_2', 'system:midi_playback_2']
+port names B: physical playback 'Midi-Bridge:Midi Through Port-0 (playback)'; system:playback_1 resolves: no; aliases: 0
+  get_port_by_name('system:playback_1') -> JackError
+  midi physical: ['Midi-Bridge:Midi Through Port-0 (capture)', 'Midi-Bridge:f_midi (capture)', 'Midi-Bridge:Mbox 2 MIDI 1 (capture)', 'Midi-Bridge:Midi Through Port-0 (playback)']
+freewheel A: cycles/s realtime 188: normal 187, freewheel 152736, after 187; callbacks [True, False] PASS 
+freewheel B: cycles/s realtime 188: normal 188, freewheel 87953, after 187; callbacks [True, False] PASS 
+transport+timebase A: timebase master: True; rolling=True frame advanced 24003; bpm read 123.0; bar 7; stopped=True PASS 
+transport+timebase B: Traceback (most recent call last):   File "/root/ab/src/tools/ab/ab-probe.py", line 218, in <module>     sys.exit(main())              ~~~~^^   File "/root/ab/src/tools/ab/ab-probe.py", line 214, in main     {"level": level, "freewheel": freewheel, "transport": transport, "ump": ump, "watch": watch}[args.cmd](args)     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^   File "/root/ab/src/tools/ab/ab-probe.py", line 130, in transport     st, pos = r.transport_query()               ~~~~~~~~~~~~~~~~~^^   File "/zynthian/venv/lib/python3.13/site-packages/jack.py", line 592, in transport_query     return TransportState(state), position2dict(pos)                                   ~~~~~~~~~~~~~^^^^^   File "/zynthian/venv/lib/python3.13/site-packages/jack.py", line 2915, in position2dict     assert pos.unique_1 == pos.unique_2            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ AssertionError corrupted size vs. prev_size 
+jack_load (internal client) A: could not load inprocess, intclient = 0 status = 0x 1 -> 0 ports
+jack_load (internal client) B: could not load inprocess, intclient = 0 status = 0x41 -> 0 ports
+jack MIDI2 port flag A: port flags 0x21, type 8 bit raw midi: PASS MIDI2 flag kept 
+jack MIDI2 port flag B: port flags 0x21, type 8 bit raw midi: PASS MIDI2 flag kept 
+kernel UMP: 6.18.50+rpt-rpi-2712, snd-ump present, loaded: 1
+PipeWire MIDI format on the wire:       6 "format.dsp": "32 bit raw UMP" 
+jacknetumpd under B: running, ports: jacknetumpd:netump_out jacknetumpd:netump_in  types: 	8 bit raw midi 
+engine setBfree under B: running, JACK ports now 4: setBfree 
+engine fluidsynth under B: running, JACK ports now 3: fluidsynth-midi 
+engine zynaddsubfx under B: running, JACK ports now 4: zynaddsubfx 
+./ab-features.sh: line 96: 1459916 Segmentation fault      setsid $e > "$D/engine-$(basename "$bin").log" 2>&1 < /dev/null
+engine sooperlooper under B: exited (liblo: protocol '(null)' not supported by this version), JACK ports now 0: 
+engine mod-host under B: running, JACK ports now 5: mod-host mod-monitor 
+engine jalv under B: exited (error: Failed to find plugin), JACK ports now 0: 
+engine /zynthian/zynthian-sw/pianoteq/Pianoteq under B: not installed
+engine a2jmidid under B: running, JACK ports now 6: a2j 
+live quantum/rate B: start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256; 2.9s blocksize 128; 5.9s rate 96000; 8.9s rate 48000; 8.9s blocksize 256 SURVIVED 
+live buffer size A (jack_bufsize; jack2 has no live rate change): start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256; 2.9s blocksize 128 SURVIVED 
+second device B: graph driver 'Built-in Audio Pro:playback_AUX0', follower ''; pw-top (QUANT RATE ERR NAME): 39 0 0.00 alsa_output.platform-snd_dummy.0.pro-output-0;39 0 --- alsa_output.platform-snd_dummy.0.pro-output-0;
+second device A: jack2 needs alsa_out/zita-a2j per extra card: /usr/bin/alsa_out /usr/bin/zita-j2a 
+ALSA app into the graph B: aplay -D pipewire, port 'PipeWire ALSA [aplay]/ALSA Playback [aplay]:output_FL', 1 kHz read -20.0 dBFS (sent -20.0); a silent port reads -240.0
+filter-chain B: bq_lowpass 200 Hz node in 'ab-eq:playback_MONO' out 'ab-eq:output_FL'; 1 kHz through it -240.0 dBFS (sent -20.0; a 2nd-order low-pass at 5x fc is about -28 dB)
+module rtp-sink B: PASS-loaded
+module rtp-source B: PASS-loaded
+module roc-sink B: PASS-loaded
+module roc-source B: PASS-loaded
+module avb B: PASS-loaded
+module netjack2-driver B: PASS-loaded
+module netjack2-manager B: PASS-loaded
+module vban-send B: PASS-loaded
+module raop-discover B: PASS-loaded
+module zeroconf-discover B: PASS-loaded
+### features2.log
+jack_load (internal client) A: client name = ab-inprocess -> 2 ports
+jack_load (internal client) B: could not load jack_inprocess, intclient = 0 status = 0x41 -> 0 ports
+engine setBfree under A: running, JACK ports now 12: setBfree system 
+  stopped by SIGTERM: exit 143
+engine fluidsynth under A: running, JACK ports now 11: fluidsynth-midi system 
+  stopped by SIGTERM: exit 143
+engine zynaddsubfx under A: running, JACK ports now 12: system zynaddsubfx 
+  stopped by SIGTERM: exit 0
+engine sooperlooper under A: running, JACK ports now 8: ab-sooper system 
+  stopped by SIGTERM: exit 143
+engine mod-host under A: running, JACK ports now 13: mod-host mod-monitor system 
+  stopped by SIGTERM: exit 0
+engine jalv under A: running, JACK ports now 8: ab-jalv system 
+  stopped by SIGTERM: exit 0
+engine /zynthian/zynthian-sw/pianoteq/Pianoteq under A: not installed
+engine a2jmidid under A: running, JACK ports now 10: a2j system 
+  stopped by SIGTERM: exit 0
+engine setBfree under B: running, JACK ports now 4: setBfree 
+  stopped by SIGTERM: exit 143
+engine fluidsynth under B: running, JACK ports now 3: fluidsynth-midi 
+  stopped by SIGTERM: exit 143
+engine zynaddsubfx under B: running, JACK ports now 4: zynaddsubfx 
+  stopped by SIGTERM: exit 0
+engine sooperlooper under B: running, JACK ports now 0: ab-sooper 
+  stopped by SIGTERM: exit 143
+engine mod-host under B: running, JACK ports now 5: mod-host mod-monitor 
+  stopped by SIGTERM: exit 0
+engine jalv under B: running, JACK ports now 0: ab-jalv 
+  stopped by SIGTERM: exit 0
+engine /zynthian/zynthian-sw/pianoteq/Pianoteq under B: not installed
+engine a2jmidid under B: running, JACK ports now 6: a2j 
+  stopped by SIGTERM: exit 0
+filter-chain B: bq_lowpass 200 Hz node in 'ab-eq-in:playback_MONO' out 'ab-eq-out:output_FL'; 1 kHz before it (its sink's monitor) -20.0 dBFS, through it -240.0 dBFS (a 2nd-order low-pass at 5x fc is about -28 dB)
+module rtp-sink B: PASS loaded, 0x in the module list
+module rtp-source B: FAIL Error: "Could not load module" 
+module roc-sink B: FAIL Error: "Could not load module" 
+module roc-source B: PASS loaded, 0x in the module list
+module avb B: PASS loaded, 0x in the module list
+module netjack2-driver B: PASS loaded, 0x in the module list
+module netjack2-manager B: PASS loaded, 0x in the module list
+module vban-send B: PASS loaded, 0x in the module list
+module raop-discover B: PASS loaded, 0x in the module list
+module zeroconf-discover B: PASS loaded, 0x in the module list
+timebase (C, zynseq's calls) A: PASS timebase master 0, rolling 1, frames advanced 23808, BBT valid 1 (bpm 123 bar 7), stopped 1  rc=0
+timebase (C, zynseq's calls) B: PASS timebase master 0, rolling 1, frames advanced 24064, BBT valid 1 (bpm 123 bar 7), stopped 1  rc=0
+bluetooth: adapter hci0 ; bluetoothd inactive; paired: 0; libspa bluez5: 9 plugins
+### features3.log
+filter-chain B: bq_lowpass 200 Hz node in 'ab-eq-in:playback_MONO' out 'ab-eq-out:output_FL'; 1 kHz before it (its sink's monitor) -20.0 dBFS, through it -240.0 dBFS (a 2nd-order low-pass at 5x fc is about -28 dB)
+module rtp-sink B: PASS loaded and running (no args)
+module rtp-source B: FAIL Error: "Could not load module" 
+module roc-sink B: PASS loaded and running { remote.ip = 127.0.0.1 }
+module roc-source B: PASS loaded and running { local.ip = 0.0.0.0 }
+module avb B: PASS loaded and running (no args)
+module netjack2-driver B: PASS loaded and running (no args)
+module netjack2-manager B: PASS loaded and running (no args)
+module vban-send B: PASS loaded and running (no args)
+module raop-discover B: PASS loaded and running (no args)
+module zeroconf-discover B: PASS loaded and running (no args)
+second device B: '' + ''; the tone read back at the 96 kHz card's monitor: jack.JackErrorCode: Error connecting 'ab-probe:tone' -> '' (22) dBFS; pw-top last (QUANT RATE ERR FORMAT NAME): 0 0 0 alsa_output.platform-snd_dummy.0.pro-output-0   alsa_output.platform-snd_dummy.0.pro-output-0;0 0 0 alsa_output.platform-snd_dummy.0.pro-output-0   alsa_output.platform-snd_dummy.0.pro-output-0;
+second device A: jack2 needs alsa_out/zita-a2j per extra card: /usr/bin/alsa_out /usr/bin/zita-j2a 
+hot-plug: Mbox 2 not found on USB
+### features4.log
+filter-chain B: bq_lowpass 200 Hz node in 'ab-eq-in:playback_MONO' out 'ab-eq-out:output_FL' (linked to the sink by WirePlumber); 1 kHz at the sink's monitor straight -20.0 dBFS, through the filter -240.0 dBFS (a 2nd-order low-pass at 5x fc is about -28 dB)
+port names A: physical playback 'system:playback_1'; system:playback_1 resolves: no; aliases: 8
+  get_port_by_name('system:playback_1') -> system:playback_1
+  midi physical: ['system:midi_capture_1', 'system:midi_playback_1', 'system:midi_capture_2', 'system:midi_playback_2']
+port names B: physical playback 'system:playback_1'; system:playback_1 resolves: no; aliases: 0
+  get_port_by_name('system:playback_1') -> system:playback_1
+  midi physical: ['Midi-Bridge:Midi Through Port-0 (capture)', 'Midi-Bridge:f_midi (capture)', 'Midi-Bridge:Mbox 2 MIDI 1 (capture)', 'Midi-Bridge:Midi Through Port-0 (playback)']
+second device B: '' + ''; the tone read back at the 96 kHz card's monitor: jack.JackErrorCode: Error connecting 'ab-probe:tone' -> '' (22) dBFS; pw-top last (QUANT RATE ERR FORMAT NAME): 0 0 0 alsa_output.platform-snd_dummy.0.pro-output-0   alsa_output.platform-snd_dummy.0.pro-output-0;0 0 0 alsa_output.usb-Digidesign_Mbox_2_Digidesign-00.pro-output-0   alsa_output.usb-Digidesign_Mbox_2_Digidesign-00.pro-output-0;
+second device A: jack2 needs alsa_out/zita-a2j per extra card: /usr/bin/alsa_out /usr/bin/zita-j2a 
+hot-plug A: server alive ; client: start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256 SURVIVED ; device ports back after replug: never
+hot-plug B: server alive alive ; client: start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256 SURVIVED ; device ports back after replug: 14ms
+### features5.log
+second device B: 'system:playback_1' + 'Built-in Audio Pro:playback_AUX0'; the tone read back at the 96 kHz card's monitor: -20.0 dBFS; pw-top last (QUANT RATE ERR FORMAT NAME): 0 0 0 S16LE 2 48000 alsa_output.platform-snd_dummy.0.pro-output-0;0 0 0 S24BE 2 48000 alsa_output.usb-Digidesign_Mbox_2_Digidesign-00.pro-output-0;
+second device A: jack2 needs alsa_out/zita-a2j per extra card: /usr/bin/alsa_out /usr/bin/zita-j2a 
+zynthian A run 1: mixer on the device no in 126750 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 1
+zynthian A run 2: mixer on the device no in 126629 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 1
+zynthian A run 3: mixer on the device no in 126628 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 1
+zynthian B run 1: mixer on the device no in 122357 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 1
+zynthian B run 2: mixer on the device no in 122353 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 1
+zynthian B run 3: mixer on the device no in 122352 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 1
+### features6.log
+zynthian A run 1: mixer on the device yes in 2778 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 0
+zynthian A run 2: mixer on the device yes in 2747 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 0
+zynthian A run 3: mixer on the device yes in 2731 ms; active active; clients: audio2midi audioplayer system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 70; journal errors: 0
+zynthian B run 1: mixer on the device yes in 2097 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 0
+zynthian B run 2: mixer on the device yes in 2102 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 0
+zynthian B run 3: mixer on the device yes in 2085 ms; active active; clients: audio2midi audioplayer Midi-Bridge system ZynMaster ZynMidiRouter zynmixer_bus zynmixer_chan zynseq zynsmf ; connections: 78; journal errors: 0
+### by hand on the Pi, 2026-12-01 ~03:00-03:30Z (the scripts as run are /root/ab/{hp,hpa,mh,fc2}.sh, folded into ab-features.sh)
+hot-plug B (Mbox 2 deauthorised 3 s on USB 2-1, then authorised): before 2 system playback ports; unplugged 0 ports, no Mbox card; replugged: system playback back after 881 ms (alsa_output.usb-Digidesign_Mbox_2 node); 1 kHz tone through the replugged device's monitor -20.0 dBFS (sent -20.0); the JACK client: no shutdown, SURVIVED
+hot-plug A (same): before 2 system playback ports; unplugged: jack_lsp rc=124 (hangs 3 s), jackd alive; replugged after 3 s: jack_lsp lists 0 ports rc=1, jackd alive, nothing in its log; the JACK client got no shutdown callback (SURVIVED, but the server answers no one): recovery needs jackd restarted, and jack2.service's Restart=always does not fire (jackd does not exit)
+mod-host add/remove, 20 cycles each, the effect's in/out linked to system ports before each remove: A 20/20, mod-host alive, last remove 'resp 0'; B 20/20, mod-host alive, last remove 'resp 0' (PipeWire 1.4.2: the jack_client_close double-free of upstream #5455 not reproduced in this pattern)
+filter-chain B as a daemon module (pipewire.conf.d context.modules, not pw-cli): bq_lowpass 200 Hz: 1 kHz through -240.0 dBFS, straight -20.0 dBFS; the same chain with a 'copy' node: through -240.0 dBFS; pw-top shows both filter nodes Running with rate 0 (format never negotiated): NOT PROVEN in this private-daemon setup
+second device B, rule audio.rate = 96000 on the snd-dummy output: the follower opened at 48000 (pw-top FORMAT S16LE 2 48000), the rule did not take; two clocks in one graph (Mbox 2 USB driver + snd-dummy timer follower, rate-matched): the tone read back at the follower's monitor -20.0 dBFS
+### scripted re-run 2026-12-01 ~04:10Z: ab-pi.sh prepare; ab-features.sh modhost hotplug; ab-pi.sh restore
+mod-host add/remove A: 20 linked add/remove cycles, alive, last remove 'resp 0'
+mod-host add/remove B: 20 linked add/remove cycles, alive, last remove 'resp 0'
+hot-plug A: before 2 playback ports; unplugged 0 rc=124 ; device back after replug: never; tone after replug - dBFS (B: the sink's monitor); server alive ; client: start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256 SURVIVED 
+hot-plug B: before 2 playback ports; unplugged 0 rc=0 ; device back after replug: 849ms; tone after replug -20.0 dBFS (B: the sink's monitor); server alive alive ; client: start rate 48000; events: 0.0s rate 48000; 0.0s blocksize 256 SURVIVED 
+RESTORED: packages, envars, units as before; jack2 + zynthian active; 111 JACK ports as before; lock released

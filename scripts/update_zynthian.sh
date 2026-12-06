@@ -266,6 +266,9 @@ run_step ./update_zynthian_sys.sh
 progress "Zynthian software"
 run_step ./update_zynthian_code.sh
 
+# The OpenMixer packages, to the newest in the channel
+$ZYNTHIAN_RECIPE_DIR/install_openmixer.sh --upgrade
+
 # Force restart of UI & webconf services
 set_restart_ui_flag
 set_restart_webconf_flag

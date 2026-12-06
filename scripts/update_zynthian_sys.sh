@@ -182,7 +182,13 @@ elif [ ${MACHINE_HW_NAME} = "aarch64" ]; then
 elif [ ${MACHINE_HW_NAME} = "x86_64" ]; then
 	arch_libdir="x86_64-linux-gnu"
 fi
-LV2_PATH="/usr/lib/lv2:/usr/lib/$arch_libdir/lv2:/usr/local/lib/lv2:/usr/local/lib/$arch_libdir/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2"
+# $ZYNTHIAN_MY_DATA_DIR/plugins/lv2 holds the user's plugins (config/qualify.conf
+# lists it too). The bundles omx-panel's syncs generate (MOD GUIs, port groups) have a folder of their own, the
+# one sbin/omx-modgui-look.sh declares: on the list, so MOD-UI, jalv and the UI read it, and apart from
+# /usr/local/lib/lv2, where plugins are installed; sbin/omx-search-paths.sh keeps it out of plugin-hostd's
+# lv2_path, so plugin-qualify-sync neither waits on it nor watches it (#76)
+OMX_GENERATED_LV2=$("$ZYNTHIAN_SYS_DIR/sbin/omx-modgui-look.sh" --dir)
+LV2_PATH="/usr/lib/lv2:/usr/lib/$arch_libdir/lv2:/usr/local/lib/lv2:/usr/local/lib/$arch_libdir/lv2:${OMX_GENERATED_LV2:+$OMX_GENERATED_LV2:}$ZYNTHIAN_PLUGINS_DIR/lv2:$ZYNTHIAN_MY_DATA_DIR/plugins/lv2:$ZYNTHIAN_PLUGINS_DIR/lv2-presets:$ZYNTHIAN_PLUGINS_DIR/lv2-widgets:$ZYNTHIAN_UI_DIR/lv2:$ZYNTHIAN_DATA_DIR/presets/lv2:$ZYNTHIAN_MY_DATA_DIR/presets/lv2"
 LV2_PATH_ESC=${LV2_PATH//\//\\\/}
 sed -i -e "s/^export LV2_PATH\=.*$/export LV2_PATH=\"$LV2_PATH_ESC\"/" $ZYNTHIAN_CONFIG_DIR/zynthian_envars.sh
 
@@ -293,6 +299,14 @@ function configure_rbpi_boot() {
 		echo "CUSTOM CONFIG => $ZYNTHIAN_CUSTOM_CONFIG"
 		sed -i -e "s/#CUSTOM_CONFIG#/$ZYNTHIAN_CUSTOM_CONFIG/g" "$BOOT_CONFIG_FPATH"
 
+		# The memory cgroup controller, so services can carry memory limits: the last word wins
+		# over a cgroup_disable=memory put before cmdline.txt's words
+		kept=()
+		for token in $cmdline; do
+			[ "$token" = "cgroup_disable=memory" ] || kept+=("$token")
+		done
+		cmdline="${kept[*]} cgroup_enable=memory"
+
 		echo "$cmdline" > "$CMDLINE_CONFIG_FPATH"
 	fi
 
@@ -402,6 +416,7 @@ cp -a $ZYNTHIAN_SYS_DIR/scripts/reset_zynthian_repos.sh /usr/local/sbin
 # Copy "etc" config files
 if [ -z "$NO_ZYNTHIAN_UPDATE" ]; then
 	#cp -a $ZYNTHIAN_SYS_DIR/etc/apt/sources.list.d/* /etc/apt/sources.list.d
+	cp -a $ZYNTHIAN_SYS_DIR/etc/apt/apt.conf.d/* /etc/apt/apt.conf.d
 	cp -a $ZYNTHIAN_SYS_DIR/etc/modules /etc
 	cp -a $ZYNTHIAN_SYS_DIR/etc/inittab /etc
 	cp -an $ZYNTHIAN_SYS_DIR/etc/dbus-1/* /etc/dbus-1
@@ -538,6 +553,8 @@ sed -i -e "s/#RBPI_AUDIO_DEVICE#/$RBPI_AUDIO_DEVICE/g" /etc/systemd/system/headp
 # MOD-HOST service
 sed -i -e "s/#LV2_PATH#/$LV2_PATH_ESC/g" /etc/systemd/system/mod-host.service
 sed -i -e "s/#JACKD_BIN_PATH#/$JACKD_BIN_PATH_ESC/g" /etc/systemd/system/mod-host.service
+sed -i -e "s/#ZYNTHIAN_CONFIG_DIR#/$ZYNTHIAN_CONFIG_DIR_ESC/g" /etc/systemd/system/mod-host.service
+sed -i -e "s/#ZYNTHIAN_SYS_DIR#/$ZYNTHIAN_SYS_DIR_ESC/g" /etc/systemd/system/mod-host.service
 # MOD-SDK service
 sed -i -e "s/#LV2_PATH#/$LV2_PATH_ESC/g" /etc/systemd/system/mod-sdk.service
 sed -i -e "s/#ZYNTHIAN_SW_DIR#/$ZYNTHIAN_SW_DIR_ESC/g" /etc/systemd/system/mod-sdk.service
@@ -590,6 +607,8 @@ sed -i -e "s/#ZYNTHIAN_DIR#/$ZYNTHIAN_DIR_ESC/g" /etc/systemd/system/filebrowser
 sed -i -e "s/#ZYNTHIAN_SYS_DIR#/$ZYNTHIAN_SYS_DIR_ESC/g" /etc/systemd/system/filebrowser.service
 sed -i -e "s/#ZYNTHIAN_SW_DIR#/$ZYNTHIAN_SW_DIR_ESC/g" /etc/systemd/system/filebrowser.service
 
+sed -i -e "s/#LV2_PATH#/$LV2_PATH_ESC/g" -e "s/#OMX_GENERATED_LV2#/${OMX_GENERATED_LV2//\//\\\/}/g" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
+sed -i -e "s/#ZYNTHIAN_SYS_DIR#/$ZYNTHIAN_SYS_DIR_ESC/g" /etc/systemd/system/plugin-qualify-sync.service.d/zynthian.conf
 
 # Reload Systemd scripts
 systemctl daemon-reload
@@ -602,6 +621,16 @@ if [ "$(systemctl is-enabled usb-gadget)" != "enabled" ]; then
 	echo "Enabling USB gadget ..."
 	systemctl enable usb-gadget
 fi
+# omx-panel's one sync pass (omx-panel-sync.service, from omx-panel 0.17: it replaced omx-modgui-sync.service and
+# omx-complement-sync.service). The package enables it; an image where it was turned off has it on again
+if [ "$(systemctl is-enabled omx-panel-sync)" != "enabled" ]; then
+	echo "Enabling the omx-panel sync ..."
+	systemctl enable omx-panel-sync
+fi
+
+# OpenMixer as the default, once: packages, plugin-hostd as mod-host and UI
+# engine, the qualification sync. It restarts nothing and says what changed.
+$ZYNTHIAN_RECIPE_DIR/install_openmixer.sh
 
 if [ -f "$ZYNTHIAN_MY_DATA_DIR/scripts/update_zynthian_sys.sh" ]; then
 	bash "$ZYNTHIAN_MY_DATA_DIR/scripts/update_zynthian_sys.sh"
