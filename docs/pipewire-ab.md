@@ -30,8 +30,8 @@ PipeWire's timer-driven null nodes, two timers, not a card.
 
 **Stacks.**
 
-- A: jack2 1.9.22, `jackd -P 70 ... -d alsa -d hw:M2 -n 3` (jack2.service's options); `jackd -d dummy` for 96/192 kHz.
-- B: PipeWire 1.4.2 (Raspberry Pi OS build) and WirePlumber 0.5.8, clients on pipewire-jack's libjack, real-time
+- A: jack2 1.9.22 with the dead-client metadata fix applied (jackaudio/jack2#1030; Debian jackd2 1.9.22~dfsg-4+omx1 on the Pi), `jackd -P 70 ... -d alsa -d hw:M2 -n 3` (jack2.service's options); `jackd -d dummy` for 96/192 kHz.
+- B: PipeWire 1.4.2 (Raspberry Pi OS build) and WirePlumber 0.5.8 in the first rounds; the rerun of 7 December uses PipeWire 1.6.12, no patch of ours (the fix is in the release), see the generated tables in pipewire-ab-run3.md, clients on pipewire-jack's libjack, real-time
   priority 70, the clock forced to the cell's rate and quantum, the card alone enabled (pro-audio, 3 periods, no
   suspend). The configuration is the one the opt-in writes from `JACKD_OPTIONS`.
 - PipeWire was installed beside jack2 (nothing replaced) and removed afterwards; the Pi was proven back to its prior

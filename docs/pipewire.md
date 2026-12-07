@@ -102,13 +102,15 @@ only used while the option is on. To remove them as well:
 
 ### The rebuild recipe
 
-`scripts/recipes/install_pipewire-jack.sh` rebuilds the installed PipeWire source package with that one upstream
-commit (it applies to 1.4.2 unchanged), as version `<installed>+zynthian1` with a changelog entry naming the fix, and
-installs the rebuilt packages that are already installed (they depend on each other at the same version):
+`scripts/recipes/install_pipewire-jack.sh` builds the latest upstream release (1.6.12 when this was written; set
+`PIPEWIRE_VERSION` for another) on the archive's own Debian packaging, as version `<release>-1+zynthian1`, and installs
+the rebuilt packages that are already installed (they depend on each other at the same version). Every release from
+1.6.10 has the `jack_client_close` fix, so no patch of ours is applied; a patch file placed in
+`scripts/recipes/pipewire-patches/` is applied only when the source does not have it already:
 
 1. Add the `deb-src` line of the archive the installed pipewire comes from, then `apt-get update`.
-2. Run the recipe. It does nothing when `jack-fix` already says yes, and stops with a message when there is no
-   source for the installed version.
+2. Run the recipe. It does nothing when the installed pipewire-jack is that release or newer and `jack-fix` says yes, and stops with a
+   message when the archive has no pipewire source.
 3. `zynthian_pipewire.sh jack-fix; echo $?` now prints 0.
 
 When Debian or Raspberry Pi OS ship 1.6.10 or later, the check passes by version and the recipe is not needed.
