@@ -1,0 +1,7 @@
+scenario,host,mode,rate,frames,stress,device,A_status,B_status,A_dsp_avg,B_dsp_avg,d_dsp_avg,A_dsp_max,B_dsp_max,A_xruns,B_xruns,A_rss_mb,B_rss_mb,A_add_ms,B_add_ms,A_note,B_note
+pedal7,H2,chain-add,48000,32,none,hw:M2,failed,ok,,10.4,,,11.05,,423,,52.7,,592.6,JACK did not start at 48000 Hz / 32 frames (see /root/ab/bench/logs/floor-jack2-48000-32),
+pedal7,H2,individual,48000,32,none,hw:M2,failed,ok,,22.41,,,36.02,,408,,129.0,,1084.6,JACK did not start at 48000 Hz / 32 frames (see /root/ab/bench/logs/floor-jack2-48000-32),
+pedal7,H2,pool-add,48000,32,none,hw:M2,failed,ok,,20.85,,,30.21,,1,,41.1,,636.6,JACK did not start at 48000 Hz / 32 frames (see /root/ab/bench/logs/floor-jack2-48000-32),
+pedal7,H2,chain-add,48000,64,none,hw:M2,ok,ok,16.76,22.37,5.609999999999999,17.86,33.98,3,1,134.6,33.9,587.3,568.7,,
+pedal7,H2,individual,48000,64,none,hw:M2,ok,ok,20.2,25.77,5.57,20.98,27.49,17,0,833.8,129.0,943.3,838.1,"xruns: the probe counted 17, jackd logged 2 event(s)",
+pedal7,H2,pool-add,48000,64,none,hw:M2,ok,ok,18.46,28.57,10.11,19.65,37.82,8,0,134.9,41.1,739.2,673.1,"xruns: the probe counted 8, jackd logged 1 event(s)",

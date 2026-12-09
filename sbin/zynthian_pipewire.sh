@@ -89,14 +89,37 @@ card_index() {
 	esac
 }
 
+# the card's rates as "MIN MAX", asked of the card itself; nothing when it cannot be asked (busy, no aplay)
+card_rates() {
+	local tool line
+	for tool in aplay arecord; do
+		line=$(timeout 5 "$tool" -D "hw:$1" --dump-hw-params -d 1 /dev/zero 2>&1 | sed -n 's/^RATE: *//p' | head -n 1)
+		line=$(echo "$line" | tr -d '[]()')
+		# shellcheck disable=SC2086
+		set -- "$1" $line
+		if [[ "${2:-}" =~ ^[0-9]+$ ]] && [[ "${!#}" =~ ^[0-9]+$ ]]; then
+			echo "$2 ${!#}"
+			return 0
+		fi
+	done
+}
+
 write_config() {
 	if [ -z "$JACKD_OPTIONS" ] && [ -f "$ZYNTHIAN_CONFIG_DIR/zynthian_envars.sh" ]; then
 		# shellcheck source=/dev/null
 		source "$ZYNTHIAN_CONFIG_DIR/zynthian_envars.sh"
 	fi
 	parse_jackd_options
-	local card
+	local card rates
 	card=$(card_index "$DEVICE")
+	# jackd refuses to start at a rate the card lacks; PipeWire would report the forced rate and run the card at another
+	if [ -n "$card" ]; then
+		rates=$(card_rates "$card")
+		if [ -n "$rates" ] && { [ "$RATE" -lt "${rates% *}" ] || [ "$RATE" -gt "${rates#* }" ]; }; then
+			echo "zynthian_pipewire: card '$DEVICE' has no rate $RATE (JACKD_OPTIONS -r): it has ${rates% *} to ${rates#* } Hz; PipeWire is not started at a rate the card would not run at" >&2
+			return 1
+		fi
+	fi
 	mkdir -p "${PW_CONF%/*}" "${PW_CONF_D%/*}" "${JACK_CONF_D%/*}" "${WP_CONF_D%/*}"
 	# PipeWire's own configuration, at jackd's real-time priority
 	sed -e "s/rt\.prio *= *[0-9]*/rt.prio = $PRIO/" "$ROOT/usr/share/pipewire/pipewire.conf" >"$PW_CONF"
@@ -135,15 +158,22 @@ write_config() {
 		]
 		monitor.alsa.properties = { alsa.reserve = false }
 		monitor.bluez.enabled = false
-		wireplumber.profiles = { main = { monitor.libcamera = disabled, monitor.v4l2 = disabled } }
+		# no device reservation: on the system bus WirePlumber cannot own org.freedesktop.ReserveDevice1.AudioN, and then
+		# never creates the card (WirePlumber 0.5 reads this feature, not alsa.reserve)
+		wireplumber.profiles = { main = { monitor.libcamera = disabled, monitor.v4l2 = disabled,
+		                                 monitor.alsa.reserve-device = disabled } }
 	EOF
 	[ -n "$card" ] || echo "zynthian_pipewire: no ALSA card '$DEVICE' (JACKD_OPTIONS): PipeWire runs without a device" >&2
 }
 
-# 0 when the installed pipewire-jack has the fix: upstream 1.6.10 or later, or a build whose changelog names it
+# the installed pipewire-jack's version, empty when it is not installed
+jack_version() {
+	dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null
+}
+
+# 0 when pipewire-jack $1 (jack_version) has the fix: upstream 1.6.10 or later, or a build whose changelog names it
 jack_fix() {
-	local version
-	version=$(dpkg-query -W -f '${Version}' pipewire-jack 2>/dev/null) || return 1
+	local version=$1
 	[ -n "$version" ] || return 1
 	version=${version#*:}
 	dpkg --compare-versions "${version%%-*}" ge 1.6.10 && return 0
@@ -151,15 +181,16 @@ jack_fix() {
 }
 
 enable() {
-	local pkg
+	local pkg version
 	for pkg in pipewire pipewire-jack wireplumber; do
 		if ! dpkg-query -W -f '${Status}' "$pkg" 2>/dev/null | grep -q "ok installed"; then
 			echo "zynthian_pipewire: $pkg is not installed (apt-get install --no-install-recommends pipewire pipewire-jack wireplumber)" >&2
 			return 1
 		fi
 	done
-	if ! jack_fix; then
-		echo "zynthian_pipewire: pipewire-jack $(dpkg-query -W -f '${Version}' pipewire-jack) lacks the jack_client_close fix (PipeWire #5455): run $ZYNTHIAN_SYS_DIR/scripts/recipes/install_pipewire-jack.sh" >&2
+	version=$(jack_version)
+	if ! jack_fix "$version"; then
+		echo "zynthian_pipewire: pipewire-jack $version lacks the jack_client_close fix (PipeWire #5455): run $ZYNTHIAN_SYS_DIR/scripts/recipes/install_pipewire-jack.sh" >&2
 		return 1
 	fi
 	[ -n "$PW_JACK_DIR" ] && [ -e "$PW_JACK_DIR/libjack.so.0" ] || { echo "zynthian_pipewire: no pipewire-jack libjack (/usr/lib/*/pipewire-0.3/jack)" >&2; return 1; }
@@ -200,7 +231,7 @@ enable) enable ;;
 disable) disable ;;
 config) write_config ;;
 status) if [ -f "$DROPIN" ]; then echo pipewire; else echo jack2; fi ;;
-jack-fix) jack_fix ;;
+jack-fix) jack_fix "$(jack_version)" ;;
 *)
 	echo "usage: $0 enable|disable|config|status|jack-fix" >&2
 	exit 2

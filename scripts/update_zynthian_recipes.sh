@@ -343,6 +343,53 @@ if apply_patch "20261129.1" all; then
 	EOF
 fi
 
+# Install patch to fix sysex handling in jackrtpmidid
+if apply_patch "20261203.1"; then
+	$ZYNTHIAN_RECIPE_DIR/install_jackrtpmidid.sh
+fi
+
+# Update jalv to support -p option
+if apply_patch "20261204.1" "all"; then
+    $ZYNTHIAN_RECIPE_DIR/install_lv2_just_jalv.sh
+fi
+
+# The native engines' LV2 forms, so a plugin-hostd chain can offer them: ZynAddSubFX LV2 from Debian (KXStudio's
+# 5:3.0.5 wins by its epoch otherwise, so it is held, as the setup does) and setBfree's b_synth from its build tree;
+# patch level 20261204.2, after tomita's 20261203.1 and 20261204.1, so a device on tomita's levels still runs it
+if apply_patch "20261204.2" all; then
+	apt-get -y update --allow-releaseinfo-change
+	apt-get -y install zynaddsubfx-lv2/trixie
+	apt-mark hold zynaddsubfx-lv2
+	if [ -d "$ZYNTHIAN_SW_DIR/setBfree/lv2/b_synth" ]; then
+		rm -rf "$ZYNTHIAN_PLUGINS_DIR/lv2/b_synth.lv2"
+		cp -a "$ZYNTHIAN_SW_DIR/setBfree/lv2/b_synth" "$ZYNTHIAN_PLUGINS_DIR/lv2/b_synth.lv2"
+	else
+		$ZYNTHIAN_RECIPE_DIR/install_setbfree.sh
+	fi
+fi
+
+# Dexed from source with its recipe patch, over the prebuilt that crashes on the first note (omx-clap-core#298)
+if apply_patch "20261205.1" all; then
+	$ZYNTHIAN_RECIPE_DIR/install_dexed_lv2.sh
+	regenerate_lv2_presets.sh "https://github.com/dcoredump/dexed.lv2"
+fi
+
+# Sfizz's LV2 plugin, built from sfizz-ui (install_sfizz.sh builds the library and sfizz_jack only);
+# patch level 20261206.1, after the Dexed patch 20261205.1, so a device past that one still runs it
+if apply_patch "20261206.1" all; then
+	$ZYNTHIAN_RECIPE_DIR/install_sfizz_lv2.sh
+fi
+
+# Once, on a fork device whose level was already past tomita's 20261203.1 and 20261204.1 when they
+# arrived (the fork had numbered its own patches 20261203.1 and 20261205.1): run tomita's two recipes
+# it skipped. Tomita's blocks above stay as tomita writes them; the markers make it one time.
+if [[ "$force_skip_patches" != "1" ]]; then
+	"$ZYNTHIAN_SYS_DIR/sbin/omx-rerun-levels.sh" "$current_patchlevel" "$prebuilt_patches" \
+		"$ZYNTHIAN_CONFIG_DIR/omx-rerun-levels" \
+		"20261203.1:arm:$ZYNTHIAN_RECIPE_DIR/install_jackrtpmidid.sh" \
+		"20261204.1:all:$ZYNTHIAN_RECIPE_DIR/install_lv2_just_jalv.sh"
+fi
+
 # -----------------------------------------------------------------------------
 # Template Patches
 # -----------------------------------------------------------------------------
