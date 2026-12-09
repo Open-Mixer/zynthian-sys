@@ -16,19 +16,25 @@ START=${START:-$SBIN/plugin-hostd-start.sh}
 fails=0
 ok() { echo "ok   $*"; }
 bad() { fails=$((fails + 1)); echo "FAIL $*"; }
+alive() { [[ $1 =~ ^[0-9]+$ ]] && kill -0 "$1" 2>/dev/null; }
 check() { local what=$1; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
 
 work=$(mktemp -d)
 mkdir -p "$work/bin" "$work/config"
 echo "# stand-in" >"$work/config/plugin-hostd.conf"
 
-# A daemon that prints its line after $FAKE_DELAY seconds, or never, then
+# A daemon that is silent for $FAKE_PRE seconds, prints the line plugin-hostd prints before it opens the qualification
+# store when $FAKE_OPENING is set, prints its readiness line $FAKE_DELAY seconds after that, or never, then
 # stays as a process named the way plugin-hostd is, with its arguments
 cat >"$work/bin/plugin-hostd" <<'STUB'
 #!/bin/bash
 echo "$*" >>"$FAKE_ARGS"
 echo "${MODGUI_DIR:-}" >"$FAKE_ARGS.modgui-dir"
+sleep "${FAKE_PRE:-0}"
+[ -z "$FAKE_OPENING" ] || echo "plugin-hostd: opening the qualification store (a first start after an upgrade migrates it, which can take a minute)"
+[ -z "$FAKE_ENV" ] || echo "LV2_PATH=$LV2_PATH" >>"$FAKE_ENV"
 sleep "${FAKE_DELAY:-0}"
+[ -z "$FAKE_AFTER" ] || echo "$FAKE_AFTER"
 [ -n "$FAKE_SILENT" ] || echo "${FAKE_LINE:-plugin-hostd ready!}"
 exec -a plugin-hostd python3 -c 'import time; time.sleep(30)' "$@"
 STUB
@@ -42,7 +48,7 @@ env_run() {
 }
 start() { env_run env PORT=59555 FEEDBACK_PORT=59556 "$BACKEND" start 2>&1; }
 cleanup() {
-	pkill -f '^plugin-hostd .*-p 5955[57]( |$)' 2>/dev/null
+	pkill -f '^plugin-hostd .*-p 595(5[5-9]|6[0-3])( |$)' 2>/dev/null
 	pkill -f "$work/bin/plugin-hostd" 2>/dev/null
 	sleep 0.2
 	rm -f "$work/args"
@@ -70,6 +76,36 @@ out=$(FAKE_SILENT=1 READY_TIMEOUT=1 start); rc=$?
 check "start fails after READY_TIMEOUT" test $rc = 1
 cleanup
 
+echo "-- a first start after an upgrade: the daemon says it is migrating the store (plugin-hostd#378)"
+# the bounds are the script's own variables, small here so the arms run in seconds: silent 2 s, migrating 8 s in all
+bounded() { env_run env READY_TIMEOUT=2 MIGRATE_TIMEOUT=8 "$@"; }
+started=$SECONDS
+out=$(FAKE_PRE=4 FAKE_LINE="fake-hostd is up" bounded "$START" 59560 2>&1); rc=$?
+echo "$out" | sed 's/^/   | /'
+check "silent for longer than READY_TIMEOUT: fails" test $rc = 1
+check "at READY_TIMEOUT, not later" test $((SECONDS - started)) -le 3
+check "and it says the log is empty" grep -q "its last log line: (the log is empty)" <<<"$out"
+cleanup
+started=$SECONDS
+pid=$(FAKE_OPENING=1 FAKE_DELAY=4 FAKE_LINE="fake-hostd is up" bounded "$START" 59561 2>/dev/null); rc=$?
+check "the opening line, then readiness after more than READY_TIMEOUT: succeeds" test $rc = 0
+check "after that wait, not before" test $((SECONDS - started)) -ge 4
+check "and prints the PID of the daemon" alive "$pid"
+cleanup
+started=$SECONDS
+out=$(FAKE_OPENING=1 FAKE_SILENT=1 bounded "$START" 59562 2>&1); rc=$?
+echo "$out" | sed 's/^/   | /'
+check "the opening line and no readiness: fails" test $rc = 1
+check "at MIGRATE_TIMEOUT, not at READY_TIMEOUT" test $((SECONDS - started)) -ge 8
+check "and the message quotes the last log line" grep -q "its last log line: plugin-hostd: opening the qualification store" <<<"$out"
+cleanup
+started=$SECONDS
+out=$(FAKE_OPENING=1 FAKE_DELAY=1 FAKE_AFTER="the store is migrated" FAKE_SILENT=1 bounded "$START" 59563 2>&1); rc=$?
+check "a daemon silent after the migration line ended: fails" test $rc = 1
+check "READY_TIMEOUT after it, not MIGRATE_TIMEOUT" test $((SECONDS - started)) -le 5
+check "and the message quotes the line it ended on" grep -q "its last log line: the store is migrated" <<<"$out"
+cleanup
+
 echo "-- no protocol file"
 out=$(PROTOCOL="$work/absent.json" FAKE_LINE="fake-hostd is up" start); rc=$?
 check "no declared line, no start" test $rc = 1
@@ -83,7 +119,6 @@ check "the script names no place but plugin-hostd-protocol's plugin-hostd.json" 
 echo "-- plugin-hostd-start.sh, as the UI engine runs it"
 pid=$(FAKE_LINE="fake-hostd is up" env_run "$START" 59557 2>/dev/null); rc=$?
 check "it exits 0 once the declared line is printed" test $rc = 0
-alive() { [[ $1 =~ ^[0-9]+$ ]] && kill -0 "$1" 2>/dev/null; }
 check "and prints the PID of the daemon it started" alive "$pid"
 check "without a feedback port the daemon has none" \
 	grep -qxF -- "-n -p 59557 -c $work/config/plugin-hostd.conf" "$work/args"
@@ -96,6 +131,33 @@ check "and no second one is started" test "$(wc -l <"$work/args")" = 1
 check "nor a PID printed for it: it is not the caller's" test ! -s "$work/again"
 check "and it says so" grep -q "already running on port 59557" <<<"$out"
 cleanup
+
+echo "-- Pianoteq's LV2: given to the daemon only"
+mkdir -p "$work/sw/pianoteq/arm-64bit/Pianoteq 9.lv2" "$work/sw/pianoteq/arm-64bit/Pianoteq 9.vst3"
+touch "$work/sw/pianoteq/arm-64bit/Pianoteq 9.lv2/manifest.ttl"
+ptq="$work/sw/pianoteq/arm-64bit"
+pianoteq_start() {
+	FAKE_LINE="fake-hostd is up" env_run env ZYNTHIAN_SW_DIR="$work/sw" FAKE_ENV="$work/env" LV2_PATH="$1" \
+		"$START" 59557 >/dev/null 2>&1
+}
+pianoteq_start "/usr/lib/lv2:/usr/local/lib/lv2"
+check "the daemon gets Pianoteq's directory after Zynthian's LV2_PATH" \
+	grep -qxF "LV2_PATH=/usr/lib/lv2:/usr/local/lib/lv2:$ptq" "$work/env"
+cleanup; rm -f "$work/env"
+pianoteq_start "/usr/lib/lv2:$ptq"
+check "and not twice when LV2_PATH already has it" grep -qxF "LV2_PATH=/usr/lib/lv2:$ptq" "$work/env"
+cleanup; rm -f "$work/env"
+pianoteq_start ""
+check "an empty LV2_PATH becomes the directory alone" grep -qxF "LV2_PATH=$ptq" "$work/env"
+cleanup; rm -f "$work/env"
+rm "$work/sw/pianoteq/arm-64bit/Pianoteq 9.lv2/manifest.ttl"
+pianoteq_start "/usr/lib/lv2"
+check "a directory with no LV2 bundle in it is not added" grep -qxF "LV2_PATH=/usr/lib/lv2" "$work/env"
+cleanup; rm -f "$work/env"
+rm -rf "$work/sw"
+pianoteq_start "/usr/lib/lv2"
+check "without Pianoteq, LV2_PATH is Zynthian's" grep -qxF "LV2_PATH=/usr/lib/lv2" "$work/env"
+cleanup; rm -f "$work/env"
 
 echo "-- mod-host-backend.sh start goes through plugin-hostd-start.sh"
 mkdir -p "$work/sbin"

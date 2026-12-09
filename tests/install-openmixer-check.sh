@@ -30,22 +30,23 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" /var/lib/omx
 stub() { printf '#!/bin/bash\n%s\n' "$2" >"$work/bin/$1"; chmod +x "$work/bin/$1"; }
 stub dpkg "case \"\$1\" in --print-architecture) echo amd64 ;; --compare-versions) exec $(command -v dpkg) \"\$@\" ;; esac"
-stub dpkg-query 'case "$*" in *Status*) printf "install ok installed" ;; *jackd2) printf "${JACKD2_VERSION:-1.0}" ;; *omx-zynthian-gui) printf "${ZGUI_VERSION:-}" ;; *openmixer-release) printf "${RELEASE_VERSION:-1-11}" ;; -L*) ;; *) printf 1.0 ;; esac'
+stub dpkg-query 'case "$*" in *Status*) printf "install ok installed" ;; *jackd2) printf "${JACKD2_VERSION:-1.0}" ;; *linuxsampler|*linuxsampler-lv2) printf "${LINUXSAMPLER_VERSION:-5:2.1.1-1kxstudio2}" ;; *omx-zynthian-gui) printf "${ZGUI_VERSION:-}" ;; *openmixer-release) printf "${RELEASE_VERSION:-1-11}" ;; -L*) ;; *) printf 1.0 ;; esac'
 stub apt-get 'echo "$*" >>"$APT_LOG"; exit 0'
 stub plugin-hostd 'exit 0'
 stub omx-clap-scan 'exit 0'
 stub systemctl 'echo "$*" >>"$SYSTEMCTL_LOG"; case "$1" in is-enabled) echo disabled; exit 1 ;; esac'
 
 recipe() {
-	PATH="$work/bin:$PATH" SYSTEMCTL_LOG="$work/systemctl.log" APT_LOG="$work/apt.log" APT_PIN="$work/apt-pin" \
+	PATH="$work/bin:$PATH" SYSTEMCTL_LOG="$work/systemctl.log" APT_LOG="$work/apt.log" APT_PIN="$work/apt-pin" LS_APT_PIN="$work/ls-apt-pin" \
 		TESTING_SOURCE="$work/openmixer-testing.sources" \
 		ZYNTHIAN_SYS_DIR=$SYS ZYNTHIAN_CONFIG_DIR=$work/config ZYNTHIAN_MY_DATA_DIR=$work/my-data \
+		SYSTEM_UNIT_DIRS="$work/units-a $work/units-b" \
 		QUALIFY_CONF=$work/qualify.conf OMX_PANEL_BASE=${OMX_PANEL_BASE:-$work/no-base} \
 		"$SYS/scripts/recipes/install_openmixer.sh" >"$work/recipe.log" 2>&1
 	echo $? >"$work/recipe.rc"
 }
 fresh() {
-	rm -rf "$work/config" "$work/my-data" "$work/qualify.conf" "$work/systemctl.log" "$work/apt.log" "$work/apt-pin" "$work/openmixer-testing.sources"
+	rm -rf "$work/config" "$work/my-data" "$work/qualify.conf" "$work/systemctl.log" "$work/apt.log" "$work/apt-pin" "$work/ls-apt-pin" "$work/openmixer-testing.sources" "$work/units-a" "$work/units-b"
 	mkdir -p "$work/config"
 }
 
@@ -108,6 +109,24 @@ check "plugin-qualify-sync.path is enabled" grep -qx 'enable plugin-qualify-sync
 check "no message about a plugin-qualify with no sync" bash -c '! grep -q "no qualification sync" "$1"' _ "$work/recipe.log"
 check "the step is marked done" grep -qx qualify-sync "$work/config/openmixer-defaults"
 
+echo "== the spool's system unit: enabled when plugin-qualify ships it, nothing when it does not (plugin-qualify#241)"
+fresh
+recipe
+check "an older plugin-qualify (no system unit): the unit is not enabled" bash -c '! grep -q "plugin-qualify-spool-system" "$1"' _ "$work/systemctl.log"
+check "an older plugin-qualify: no linger" bash -c '! grep -q "linger" "$1"' _ "$work/systemctl.log"
+check "an older plugin-qualify: the step is not marked, a later upgrade is picked up" bash -c '! grep -qx qualify-spool-system "$1"' _ "$work/config/openmixer-defaults"
+check "an older plugin-qualify: the run still succeeds" test "$(cat "$work/recipe.rc")" = 0
+mkdir -p "$work/units-b"
+touch "$work/units-b/plugin-qualify-spool-system.service"
+recipe
+check "the unit present: it is enabled" grep -qx 'enable plugin-qualify-spool-system.service' "$work/systemctl.log"
+check "the unit present: the report says so" grep -q "enabled plugin-qualify-spool-system.service" "$work/recipe.log"
+check "the unit present: no linger, no user-unit change" bash -c '! grep -q "linger\|--user" "$1"' _ "$work/systemctl.log"
+check "the unit present: the step is marked done" grep -qx qualify-spool-system "$work/config/openmixer-defaults"
+rm -f "$work/systemctl.log"
+recipe
+check "a second run does not enable it again" bash -c '! grep -q "plugin-qualify-spool-system" "$1"' _ "$work/systemctl.log"
+
 echo "== jackd2: the apt pin, and Debian's jackd2 replaced by the channel's"
 fresh
 recipe
@@ -122,6 +141,25 @@ check "the channel's jackd2 (+omx) is not installed again" bash -c '! grep -qs "
 echo junk >"$work/apt-pin"
 recipe
 check "a changed apt pin is put back" cmp -s "$SYS/etc/apt/preferences.d/openmixer-jackd2" "$work/apt-pin"
+
+echo "== linuxsampler: the apt pin, and KXStudio's LinuxSampler replaced by the channel's"
+fresh
+recipe
+check "the apt pin is installed from etc/apt/preferences.d/openmixer-linuxsampler" \
+	cmp -s "$SYS/etc/apt/preferences.d/openmixer-linuxsampler" "$work/ls-apt-pin"
+check "the pin prefers the OpenMixer channel's linuxsampler and linuxsampler-lv2" \
+	bash -c 'grep -qx "Pin: release o=OpenMixer" "$1" && grep -qx "Package: linuxsampler linuxsampler-lv2" "$1"' _ "$work/ls-apt-pin"
+check "KXStudio's linuxsampler and linuxsampler-lv2 (no +omx) are replaced from the channel" \
+	grep -q 'install linuxsampler linuxsampler-lv2$' "$work/apt.log"
+check "a channel with no fixed linuxsampler yet is said, not hidden" \
+	grep -q "serves no linuxsampler with the SFZ fix r3593 yet" "$work/recipe.log"
+fresh
+LINUXSAMPLER_VERSION=5:2.1.1-1kxstudio2+omx1 recipe
+check "the channel's linuxsampler (+omx) is not installed again" bash -c '! grep -qs "install linuxsampler" "$1"' _ "$work/apt.log"
+check "jackd2 is still replaced when linuxsampler is the channel's" grep -q 'install jackd2 libjack-jackd2-0$' "$work/apt.log"
+echo junk >"$work/ls-apt-pin"
+recipe
+check "a changed linuxsampler apt pin is put back" cmp -s "$SYS/etc/apt/preferences.d/openmixer-linuxsampler" "$work/ls-apt-pin"
 
 echo "== omx-zynthian-gui: Zynthian's default plugins' GUIs staged from the base, installed when they change"
 # one Zynthian plugin bundle, the base, and omx-panel gui-stage staging it (omx-panel's section 6)
