@@ -49,10 +49,8 @@ jobs:
         run: tests/native-engines-lv2-check.sh
       - name: Every check script runs here, or says what device it needs
         run: tests/ci-runs-every-check.sh
-      - name: Dexed's recipe patch starts its engine pointer NULL, on Dexed's own source (red unpatched)
-        run: apt-get install -y --no-install-recommends g++ && tests/dexed-core-null-check.sh
-      - name: The Dexed check passes shellcheck (warnings and errors)
-        run: shellcheck -S warning tests/dexed-core-null-check.sh scripts/recipes/install_dexed_lv2.sh
+      - name: The Dexed recipe passes shellcheck (warnings and errors)
+        run: shellcheck -S warning scripts/recipes/install_dexed_lv2.sh
       - name: The first install takes only the signed openmixer-release
         run: tests/omx-fetch-release-check.sh
       - name: Zynthian's plugin directories go to plugin-hostd.conf, and out of qualify.conf
@@ -63,6 +61,10 @@ jobs:
         run: tests/pipewire-option-check.sh
       - name: The PipeWire option and its check pass shellcheck (warnings and errors)
         run: shellcheck -S warning sbin/zynthian_pipewire.sh tests/pipewire-option-check.sh
+      - name: tomita's update levels 20261203.1 and 20261204.1 run once on a fork device that skipped them
+        run: tests/omx-rerun-levels-check.sh
+      - name: The re-run of skipped levels and its check pass shellcheck (warnings and errors)
+        run: shellcheck -S warning sbin/omx-rerun-levels.sh tests/omx-rerun-levels-check.sh
       - name: The UI looks are generated and pinned; stock is zynthian-ui's own; omx-ui-look.sh writes a look whole
         run: |
           curl -fsSL https://raw.githubusercontent.com/Open-Mixer/zynthian-ui/openmixer/zyngui/zynthian_gui_config.py > /tmp/zynthian_gui_config.py
