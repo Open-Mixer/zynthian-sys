@@ -1,0 +1,265 @@
+scenario,host,mode,rate,frames,stress,device,A_status,B_status,A_dsp_avg,B_dsp_avg,d_dsp_avg,A_dsp_max,B_dsp_max,A_xruns,B_xruns,A_rss_mb,B_rss_mb,A_add_ms,B_add_ms,A_note,B_note
+cvc16,H1,shared-process,48000,128,none,hw:M2,ok,ok,9.12,19.94,10.820000000000002,9.18,34.7,0,1,134.1,53.4,391.0,190.4,,
+cvc16,H2,chain,48000,128,none,hw:M2,ok,ok,6.88,8.66,1.7800000000000002,7.66,11.45,0,0,141.8,50.5,2127.0,870.3,,
+cvc16,H2,chain-add,48000,128,none,hw:M2,ok,ok,6.77,9.69,2.92,6.96,14.69,0,0,140.7,39.2,74.0,46.2,,
+cvc16,H2,individual,48000,128,none,hw:M2,ok,ok,11.97,14.76,2.789999999999999,14.92,15.22,0,1,1850.6,224.4,603.4,236.4,,
+cvc16,H3,shared-process,48000,128,none,hw:M2,ok,ok,9.23,14.18,4.949999999999999,10.69,15.9,0,2,159.9,83.6,373.1,204.4,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,48000,128,none,hw:M2,ok,ok,12.53,22.0,9.47,16.98,34.15,17,3,1991.0,368.7,5832.7,6057.3,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 17, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,48000,128,none,hw:M2,ok,ok,2.05,2.47,0.4200000000000004,2.14,3.22,0,0,117.6,18.0,77.2,17.6,,
+cvc3,H2,chain,48000,128,none,hw:M2,ok,ok,1.67,1.99,0.32000000000000006,1.86,2.13,0,0,125.8,24.7,371.7,117.6,,
+cvc3,H2,chain-add,48000,128,none,hw:M2,ok,ok,1.64,1.87,0.2300000000000002,1.78,2.03,0,0,125.3,23.6,37.7,17.5,,
+cvc3,H2,individual,48000,128,none,hw:M2,ok,ok,2.1,2.96,0.8599999999999999,2.22,4.29,0,0,352.8,47.5,101.7,38.7,,
+cvc3,H3,shared-process,48000,128,none,hw:M2,ok,ok,2.13,3.02,0.8900000000000001,2.41,3.39,0,1,137.7,40.5,70.5,40.2,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,48000,128,none,hw:M2,ok,ok,2.15,3.1,0.9500000000000002,2.46,5.64,0,0,372.9,67.8,1032.4,933.4,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,48000,128,none,hw:M2,ok,ok,4.45,5.86,1.4100000000000001,5.1,9.71,0,0,127.1,34.2,190.1,85.6,,
+cvc8,H2,chain,48000,128,none,hw:M2,ok,ok,3.14,5.09,1.9499999999999997,3.34,5.74,0,0,135.0,37.3,998.0,426.8,,
+cvc8,H2,chain-add,48000,128,none,hw:M2,ok,ok,3.17,4.85,1.6799999999999997,3.43,7.34,0,0,134.4,32.6,52.5,40.6,,
+cvc8,H2,individual,48000,128,none,hw:M2,ok,ok,5.37,9.36,3.9899999999999993,7.3,14.73,0,0,929.5,115.7,278.7,109.8,,
+cvc8,H3,shared-process,48000,128,none,hw:M2,ok,ok,4.45,5.53,1.08,6.07,6.23,0,0,147.6,57.3,200.7,78.6,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,48000,128,none,hw:M2,ok,ok,5.55,6.82,1.2700000000000005,8.16,11.1,9,1,995.9,183.8,2877.6,2481.5,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 9, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,48000,128,none,hw:M2,ok,ok,9.45,11.3,1.8500000000000014,9.6,12.44,0,0,140.3,61.7,636.5,412.0,,
+cvp16,H2,chain,48000,128,none,hw:M2,ok,ok,7.03,7.49,0.45999999999999996,7.16,8.3,0,0,148.3,59.2,2708.4,1339.8,,
+cvp16,H2,chain-add,48000,128,none,hw:M2,ok,ok,7.13,8.19,1.0599999999999996,8.85,10.52,0,0,147.0,46.6,354.0,320.8,,
+cvp16,H2,individual,48000,128,none,hw:M2,ok,ok,12.35,13.9,1.5500000000000007,15.77,15.47,0,1,1881.1,260.7,1110.5,731.7,,
+cvp16,H3,shared-process,48000,128,none,hw:M2,ok,ok,9.36,11.17,1.8100000000000005,9.73,12.67,0,0,159.1,84.8,343.7,167.8,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,48000,128,none,hw:M2,ok,ok,12.84,15.92,3.08,16.46,16.61,32,1,1996.4,379.8,5873.6,5268.7,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 32, jackd logged 3 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,48000,128,none,hw:M2,ok,ok,5.13,6.52,1.3899999999999997,5.64,7.39,0,0,132.9,40.9,363.9,235.5,,
+cvp8,H2,chain,48000,128,none,hw:M2,ok,ok,10.11,4.04,-6.069999999999999,53.4,4.46,1,0,141.2,44.4,1510.3,702.3,,
+cvp8,H2,chain-add,48000,128,none,hw:M2,ok,ok,5.47,4.37,-1.0999999999999996,5.87,4.61,0,0,140.4,40.0,273.1,225.8,,
+cvp8,H2,individual,48000,128,none,hw:M2,ok,ok,8.74,6.4,-2.34,9.53,6.67,0,0,943.5,132.7,697.9,471.6,,
+cvp8,H3,shared-process,48000,128,none,hw:M2,ok,ok,4.95,6.66,1.71,5.15,9.98,0,0,146.9,58.2,169.6,81.8,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,48000,128,none,hw:M2,ok,ok,5.95,6.72,0.7699999999999996,7.26,8.37,0,1,997.0,187.9,2843.6,2492.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,48000,128,none,hw:M2,ok,ok,3.16,0.36,-2.8000000000000003,25.51,0.44,1,0,110.8,8.5,,,,
+idle,H2,-,48000,128,none,hw:M2,ok,ok,0.76,0.35,-0.41000000000000003,1.3,0.45,1,0,5.0,5.0,,,,
+idle,H3,-,48000,128,none,hw:M2,ok,ok,1.13,1.3,0.17000000000000015,2.57,1.42,1,0,131.8,30.8,,,,
+idle,H4,-,48000,128,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,48000,128,none,hw:M2,ok,ok,11.13,15.95,4.8199999999999985,11.21,18.99,0,1,126.8,33.0,636.7,513.1,,
+pedal7,H2,chain-add,48000,128,none,hw:M2,ok,ok,10.22,15.13,4.91,10.97,17.94,0,0,134.6,33.9,616.5,624.5,,
+pedal7,H2,individual,48000,128,none,hw:M2,ok,ok,12.36,18.31,5.949999999999999,15.0,24.42,0,0,834.0,129.3,943.1,950.1,,
+pedal7,H2,pool-add,48000,128,none,hw:M2,ok,ok,11.45,17.93,6.48,14.05,24.76,0,0,135.0,41.1,750.8,682.8,,
+pedal7,H3,shared-process,48000,128,none,hw:M2,ok,ok,11.22,13.27,2.049999999999999,13.73,16.4,0,0,144.8,53.5,175.1,111.6,,
+pedal7,H4,individual,48000,128,none,hw:M2,ok,ok,11.48,12.66,1.1799999999999997,11.85,14.22,4,0,869.3,166.0,2541.5,2223.4,"xruns: the probe counted 4, jackd logged 1 event(s)",
+pianoteq,H1,-,48000,128,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,48000,128,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,48000,128,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,48000,128,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+cvc16,H1,shared-process,48000,256,none,hw:M2,ok,ok,7.87,9.12,1.2499999999999991,8.55,9.32,0,0,134.1,53.3,430.7,154.7,,
+cvc16,H2,chain,48000,256,none,hw:M2,ok,ok,7.06,6.93,-0.1299999999999999,8.16,8.35,0,0,141.9,50.4,2814.4,816.6,,
+cvc16,H2,chain-add,48000,256,none,hw:M2,ok,ok,6.54,6.89,0.34999999999999964,6.88,7.52,0,0,140.7,39.2,81.9,35.9,,
+cvc16,H2,individual,48000,256,none,hw:M2,ok,ok,12.6,10.1,-2.5,12.9,10.41,0,0,1850.5,224.3,769.5,238.1,,
+cvc16,H3,shared-process,48000,256,none,hw:M2,ok,ok,7.61,9.08,1.4699999999999998,8.07,9.31,0,0,159.9,83.6,461.0,162.2,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,48000,256,none,hw:M2,ok,ok,9.36,10.2,0.8399999999999999,11.49,10.6,16,0,1990.9,368.7,5820.1,4919.5,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 16, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,48000,256,none,hw:M2,ok,ok,1.77,1.96,0.18999999999999995,2.57,2.01,0,0,117.6,18.0,88.2,15.5,,
+cvc3,H2,chain,48000,256,none,hw:M2,ok,ok,1.52,1.76,0.24,1.83,2.68,0,0,125.8,24.7,414.5,133.4,,
+cvc3,H2,chain-add,48000,256,none,hw:M2,ok,ok,1.54,1.65,0.10999999999999988,1.81,1.76,0,0,125.3,23.5,45.4,17.1,,
+cvc3,H2,individual,48000,256,none,hw:M2,ok,ok,1.95,2.18,0.2300000000000002,2.68,3.41,0,0,352.8,47.5,128.9,38.0,,
+cvc3,H3,shared-process,48000,256,none,hw:M2,ok,ok,1.88,2.18,0.30000000000000027,2.6,3.82,0,0,137.8,40.5,86.4,29.0,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,48000,256,none,hw:M2,ok,ok,2.8,1.98,-0.8199999999999998,3.43,2.03,0,0,372.9,67.8,1179.3,878.8,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,48000,256,none,hw:M2,ok,ok,5.18,3.91,-1.2699999999999996,6.09,4.07,0,0,127.1,34.2,255.6,75.5,,
+cvc8,H2,chain,48000,256,none,hw:M2,ok,ok,3.46,3.23,-0.22999999999999998,3.85,4.31,0,0,135.0,37.2,1271.7,384.9,,
+cvc8,H2,chain-add,48000,256,none,hw:M2,ok,ok,3.98,3.2,-0.7799999999999998,4.12,4.05,0,0,134.4,32.6,64.9,25.0,,
+cvc8,H2,individual,48000,256,none,hw:M2,ok,ok,5.99,4.63,-1.3600000000000003,6.64,6.62,0,0,929.4,115.8,400.0,105.7,,
+cvc8,H3,shared-process,48000,256,none,hw:M2,ok,ok,5.07,4.38,-0.6900000000000004,5.43,4.61,0,0,147.6,57.4,236.1,81.6,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,48000,256,none,hw:M2,ok,ok,6.52,4.61,-1.9099999999999993,7.04,4.87,0,1,995.9,183.8,3217.2,2425.2,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,48000,256,none,hw:M2,ok,ok,8.16,9.27,1.1099999999999994,9.03,9.65,0,0,140.3,61.6,698.1,390.0,,
+cvp16,H2,chain,48000,256,none,hw:M2,ok,ok,6.71,7.4,0.6900000000000004,7.05,11.96,0,0,148.3,59.2,2879.5,1403.8,,
+cvp16,H2,chain-add,48000,256,none,hw:M2,ok,ok,6.67,6.98,0.3100000000000005,6.89,7.18,0,0,147.0,46.6,352.3,326.2,,
+cvp16,H2,individual,48000,256,none,hw:M2,ok,ok,9.4,11.3,1.9000000000000004,10.92,15.73,0,0,1881.1,260.6,1147.3,712.3,,
+cvp16,H3,shared-process,48000,256,none,hw:M2,ok,ok,10.49,9.08,-1.4100000000000001,12.23,9.33,0,0,159.1,84.9,465.7,189.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,48000,256,none,hw:M2,ok,ok,13.48,10.59,-2.8900000000000006,13.98,11.12,18,0,1996.3,379.8,6854.3,4971.0,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 18, jackd logged 2 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,48000,256,none,hw:M2,ok,ok,4.23,4.65,0.41999999999999993,4.92,4.91,0,0,132.9,40.9,402.3,241.3,,
+cvp8,H2,chain,48000,256,none,hw:M2,ok,ok,3.48,3.63,0.1499999999999999,3.78,3.77,0,0,141.1,44.3,1476.7,735.6,,
+cvp8,H2,chain-add,48000,256,none,hw:M2,ok,ok,3.52,3.77,0.25,4.18,4.85,0,0,140.4,40.0,251.3,224.9,,
+cvp8,H2,individual,48000,256,none,hw:M2,ok,ok,4.56,5.1,0.54,4.78,5.24,0,0,943.6,132.7,623.7,470.2,,
+cvp8,H3,shared-process,48000,256,none,hw:M2,ok,ok,4.17,4.61,0.4400000000000004,4.9,5.71,0,0,146.9,58.2,230.8,92.5,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,48000,256,none,hw:M2,ok,ok,4.56,5.44,0.8800000000000008,5.06,8.97,0,0,997.0,187.9,2774.9,2492.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,48000,256,none,hw:M2,ok,ok,0.15,0.19,0.04000000000000001,0.25,0.21,0,0,110.8,8.5,,,,
+idle,H2,-,48000,256,none,hw:M2,ok,ok,0.18,0.17,-0.009999999999999981,0.33,0.22,0,0,5.0,5.0,,,,
+idle,H3,-,48000,256,none,hw:M2,ok,ok,0.21,0.54,0.33000000000000007,0.32,0.68,0,0,131.8,30.8,,,,
+idle,H4,-,48000,256,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,48000,256,none,hw:M2,ok,ok,7.3,8.72,1.4200000000000008,8.0,13.34,0,0,126.8,33.0,622.0,486.3,,
+pedal7,H2,chain-add,48000,256,none,hw:M2,ok,ok,6.72,6.93,0.20999999999999996,7.61,7.17,0,0,134.6,33.9,666.1,619.3,,
+pedal7,H2,individual,48000,256,none,hw:M2,ok,ok,7.6,8.33,0.7300000000000004,7.76,8.48,0,0,834.0,129.2,980.0,792.5,,
+pedal7,H2,pool-add,48000,256,none,hw:M2,ok,ok,7.15,7.87,0.7199999999999998,7.47,8.22,0,0,135.0,41.2,804.6,650.9,,
+pedal7,H3,shared-process,48000,256,none,hw:M2,ok,ok,7.21,7.65,0.4400000000000004,7.43,7.94,0,0,144.8,53.5,204.9,101.6,,
+pedal7,H4,individual,48000,256,none,hw:M2,ok,ok,7.35,8.05,0.7000000000000011,7.47,9.38,0,0,869.4,166.0,2615.3,2160.2,,
+pianoteq,H1,-,48000,256,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,48000,256,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,48000,256,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,48000,256,none,hw:M2,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+cvc16,H1,shared-process,96000,128,none,dummy,ok,ok,17.63,20.95,3.3200000000000003,17.74,21.11,0,0,134.1,53.5,408.3,161.4,,
+cvc16,H2,chain,96000,128,none,dummy,ok,ok,13.24,14.15,0.9100000000000001,13.45,14.37,0,0,141.9,50.6,1943.2,707.7,,
+cvc16,H2,chain-add,96000,128,none,dummy,ok,ok,13.46,14.1,0.6399999999999988,15.42,14.23,0,0,140.7,39.2,74.9,37.2,,
+cvc16,H2,individual,96000,128,none,dummy,ok,ok,21.46,25.85,4.390000000000001,21.53,30.12,0,0,1850.6,224.4,584.2,245.3,,
+cvc16,H3,shared-process,96000,128,none,dummy,ok,ok,17.7,21.17,3.4700000000000024,20.64,21.49,4,0,159.9,84.0,444.6,176.8,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 4, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,96000,128,none,dummy,ok,ok,23.4,26.1,2.700000000000003,28.74,26.56,58,0,1991.0,368.8,5952.5,5299.2,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 58, jackd logged 6 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,96000,128,none,dummy,ok,ok,3.91,7.51,3.5999999999999996,6.15,10.5,0,0,117.6,18.0,69.0,22.9,,
+cvc3,H2,chain,96000,128,none,dummy,ok,ok,2.98,5.23,2.2500000000000004,3.19,7.85,0,0,125.9,24.7,304.6,137.0,,
+cvc3,H2,chain-add,96000,128,none,dummy,ok,ok,2.98,5.85,2.8699999999999997,3.01,8.22,0,0,125.3,23.5,40.8,17.3,,
+cvc3,H2,individual,96000,128,none,dummy,ok,ok,3.89,8.29,4.399999999999999,5.87,14.93,0,0,352.8,47.5,110.8,45.5,,
+cvc3,H3,shared-process,96000,128,none,dummy,ok,ok,4.02,8.16,4.140000000000001,4.2,9.66,0,0,137.8,40.4,68.3,37.9,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,96000,128,none,dummy,ok,ok,3.71,5.91,2.2,3.84,9.44,0,0,372.8,67.8,1009.7,1056.5,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,96000,128,none,dummy,ok,ok,8.23,10.02,1.7899999999999991,8.63,10.31,0,0,127.1,34.3,181.2,85.0,,
+cvc8,H2,chain,96000,128,none,dummy,ok,ok,6.03,6.65,0.6200000000000001,6.66,6.81,0,0,135.0,37.4,881.1,356.9,,
+cvc8,H2,chain-add,96000,128,none,dummy,ok,ok,5.95,6.75,0.7999999999999998,6.02,6.88,0,0,134.4,32.6,54.9,25.4,,
+cvc8,H2,individual,96000,128,none,dummy,ok,ok,9.99,11.41,1.42,14.38,11.6,0,0,929.5,115.8,282.7,109.6,,
+cvc8,H3,shared-process,96000,128,none,dummy,ok,ok,7.98,10.62,2.639999999999999,8.11,15.48,0,0,147.7,57.4,178.1,82.7,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,96000,128,none,dummy,ok,ok,9.78,11.65,1.870000000000001,9.86,12.84,1,0,995.9,183.8,2831.3,2523.3,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,96000,128,none,dummy,ok,ok,18.76,28.14,9.379999999999999,25.32,41.66,0,0,140.3,61.8,657.8,518.0,,
+cvp16,H2,chain,96000,128,none,dummy,ok,ok,13.95,14.77,0.8200000000000003,16.96,17.29,0,0,148.2,59.3,2517.9,1358.1,,
+cvp16,H2,chain-add,96000,128,none,dummy,ok,ok,13.67,15.4,1.7300000000000004,14.23,15.75,0,0,147.0,46.6,343.6,323.8,,
+cvp16,H2,individual,96000,128,none,dummy,ok,ok,22.34,25.98,3.6400000000000006,23.46,28.38,1,0,1881.1,260.9,1164.1,749.2,,
+cvp16,H3,shared-process,96000,128,none,dummy,ok,ok,18.45,33.59,15.140000000000004,22.62,55.62,3,0,159.1,84.0,412.5,250.4,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,96000,128,none,dummy,ok,ok,23.07,37.85,14.780000000000001,23.54,46.33,94,0,1996.5,379.6,5976.3,6323.3,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 94, jackd logged 8 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,96000,128,none,dummy,ok,ok,9.47,14.39,4.92,9.69,16.79,0,0,132.9,41.0,367.2,315.0,,
+cvp8,H2,chain,96000,128,none,dummy,ok,ok,7.09,10.43,3.34,7.14,17.29,0,0,141.2,44.5,1235.1,701.9,,
+cvp8,H2,chain-add,96000,128,none,dummy,ok,ok,7.12,11.29,4.169999999999999,7.47,13.95,0,0,140.4,40.0,242.3,247.7,,
+cvp8,H2,individual,96000,128,none,dummy,ok,ok,11.18,12.67,1.4900000000000002,15.2,12.81,0,0,943.5,132.8,587.8,428.5,,
+cvp8,H3,shared-process,96000,128,none,dummy,ok,ok,9.36,12.26,2.9000000000000004,9.86,21.49,0,0,146.9,58.2,183.0,117.6,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,96000,128,none,dummy,ok,ok,10.86,13.71,2.8500000000000014,10.95,20.65,7,0,996.8,187.9,2791.3,2652.2,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 7, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,96000,128,none,dummy,ok,ok,0.38,0.71,0.32999999999999996,1.08,1.27,2,0,110.8,8.5,,,,
+idle,H2,-,96000,128,none,dummy,ok,ok,0.34,0.67,0.33,0.49,1.29,1,0,5.0,5.0,,,,
+idle,H3,-,96000,128,none,dummy,ok,ok,0.47,1.79,1.32,0.6,2.09,0,0,131.8,30.8,,,,
+idle,H4,-,96000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,96000,128,none,dummy,ok,ok,21.46,23.23,1.7699999999999996,21.85,23.82,0,0,127.8,34.0,603.3,483.8,,
+pedal7,H2,chain-add,96000,128,none,dummy,ok,ok,20.14,21.16,1.0199999999999996,22.91,24.42,0,0,135.6,34.9,578.2,584.5,,
+pedal7,H2,individual,96000,128,none,dummy,ok,ok,22.99,26.69,3.700000000000003,23.76,43.28,0,0,835.1,130.5,906.5,829.2,,
+pedal7,H2,pool-add,96000,128,none,dummy,ok,ok,21.28,24.0,2.719999999999999,22.1,31.2,0,0,136.0,42.1,729.0,615.1,,
+pedal7,H3,shared-process,96000,128,none,dummy,ok,ok,21.4,23.52,2.120000000000001,21.97,23.62,0,0,145.9,54.6,175.4,91.9,,
+pedal7,H4,individual,96000,128,none,dummy,ok,ok,22.13,23.77,1.6400000000000006,22.27,23.95,0,0,870.4,167.1,2558.0,2288.0,,
+pianoteq,H1,-,96000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,96000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,96000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,96000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+cvc16,H1,shared-process,96000,256,none,dummy,ok,ok,15.22,17.46,2.24,17.09,21.66,0,0,134.1,53.5,356.6,151.4,,
+cvc16,H2,chain,96000,256,none,dummy,ok,ok,12.95,13.68,0.7300000000000004,14.47,15.86,0,0,141.9,50.7,2022.7,729.1,,
+cvc16,H2,chain-add,96000,256,none,dummy,ok,ok,12.87,13.54,0.6699999999999999,13.25,14.48,0,0,140.7,39.2,76.0,35.7,,
+cvc16,H2,individual,96000,256,none,dummy,ok,ok,17.66,20.06,2.3999999999999986,21.33,26.71,0,0,1850.6,224.4,594.7,238.1,,
+cvc16,H3,shared-process,96000,256,none,dummy,ok,ok,14.76,17.03,2.2700000000000014,14.92,17.53,0,0,159.8,84.1,361.8,159.9,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,96000,256,none,dummy,ok,ok,17.6,20.11,2.509999999999998,18.42,26.08,0,0,1991.0,368.8,5780.0,5094.3,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,96000,256,none,dummy,ok,ok,3.07,3.72,0.6500000000000004,3.14,3.98,0,0,117.6,18.1,66.4,16.2,,
+cvc3,H2,chain,96000,256,none,dummy,ok,ok,2.76,3.24,0.4800000000000004,3.02,3.32,0,0,125.9,24.7,348.0,118.3,,
+cvc3,H2,chain-add,96000,256,none,dummy,ok,ok,2.71,3.25,0.54,2.74,3.47,0,0,125.3,23.5,36.8,16.6,,
+cvc3,H2,individual,96000,256,none,dummy,ok,ok,3.11,3.86,0.75,3.33,3.98,0,0,352.8,47.5,104.1,38.5,,
+cvc3,H3,shared-process,96000,256,none,dummy,ok,ok,3.28,4.02,0.7399999999999998,4.32,4.21,0,0,137.8,40.5,73.4,43.7,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,96000,256,none,dummy,ok,ok,3.18,3.92,0.7399999999999998,3.76,3.95,0,0,372.8,67.8,1000.3,947.5,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,96000,256,none,dummy,ok,ok,6.76,7.92,1.1600000000000001,6.8,10.07,0,0,127.1,34.3,168.5,80.0,,
+cvc8,H2,chain,96000,256,none,dummy,ok,ok,5.72,6.19,0.47000000000000064,6.29,6.25,0,0,135.0,37.4,943.1,353.5,,
+cvc8,H2,chain-add,96000,256,none,dummy,ok,ok,5.77,6.16,0.39000000000000057,7.01,6.27,0,0,134.4,32.6,51.6,25.5,,
+cvc8,H2,individual,96000,256,none,dummy,ok,ok,7.6,9.4,1.8000000000000007,8.24,16.94,0,0,929.5,115.7,276.0,110.0,,
+cvc8,H3,shared-process,96000,256,none,dummy,ok,ok,6.77,7.92,1.1500000000000004,8.51,7.98,0,0,147.6,57.5,182.9,86.0,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,96000,256,none,dummy,ok,ok,7.77,12.7,4.93,9.06,49.76,0,0,996.0,183.8,2765.8,2405.4,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,96000,256,none,dummy,ok,ok,19.91,17.34,-2.5700000000000003,21.47,17.68,0,0,140.3,61.8,778.2,391.0,,
+cvp16,H2,chain,96000,256,none,dummy,ok,ok,14.74,13.64,-1.0999999999999996,15.1,13.79,0,0,148.3,59.3,3111.3,1366.8,,
+cvp16,H2,chain-add,96000,256,none,dummy,ok,ok,15.34,14.65,-0.6899999999999995,17.12,20.63,0,0,147.0,46.7,360.7,318.4,,
+cvp16,H2,individual,96000,256,none,dummy,ok,ok,22.55,19.71,-2.84,27.34,20.32,15,0,1881.1,260.9,1316.0,727.1,"xruns: the probe counted 15, jackd logged 1 event(s)",
+cvp16,H3,shared-process,96000,256,none,dummy,ok,ok,15.21,17.62,2.41,15.89,20.88,13,0,159.1,83.8,519.6,163.1,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 13, jackd logged 1 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,96000,256,none,dummy,ok,ok,18.4,20.18,1.7800000000000011,22.87,25.68,0,0,1996.3,380.0,5785.2,5087.5,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,96000,256,none,dummy,ok,ok,10.47,8.92,-1.5500000000000007,11.96,11.04,8,0,132.9,41.1,390.7,245.7,"xruns: the probe counted 8, jackd logged 1 event(s)",
+cvp8,H2,chain,96000,256,none,dummy,ok,ok,7.11,7.26,0.14999999999999947,8.45,7.47,0,0,141.2,44.5,1297.5,693.8,,
+cvp8,H2,chain-add,96000,256,none,dummy,ok,ok,7.42,7.46,0.040000000000000036,8.76,9.59,0,0,140.4,40.0,292.7,224.2,,
+cvp8,H2,individual,96000,256,none,dummy,ok,ok,8.88,9.75,0.8699999999999992,11.12,9.87,0,0,943.5,132.8,591.7,416.4,,
+cvp8,H3,shared-process,96000,256,none,dummy,ok,ok,11.48,9.05,-2.4299999999999997,32.21,10.07,17,0,146.9,58.1,191.2,86.0,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 17, jackd logged 2 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,96000,256,none,dummy,ok,ok,12.22,9.74,-2.4800000000000004,15.47,9.89,0,0,997.0,188.0,3249.2,2426.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,96000,256,none,dummy,ok,ok,0.2,0.36,0.15999999999999998,0.32,0.54,2,0,110.8,8.5,,,,
+idle,H2,-,96000,256,none,dummy,ok,ok,0.16,0.32,0.16,0.23,0.33,0,0,5.0,5.0,,,,
+idle,H3,-,96000,256,none,dummy,ok,ok,0.38,1.2,0.82,0.65,1.27,1,0,131.8,30.8,,,,
+idle,H4,-,96000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,96000,256,none,dummy,ok,ok,14.27,14.99,0.7200000000000006,16.77,15.19,0,0,127.8,34.0,597.9,488.0,,
+pedal7,H2,chain-add,96000,256,none,dummy,ok,ok,12.97,13.69,0.7199999999999989,13.18,13.78,0,0,135.6,35.0,609.9,571.7,,
+pedal7,H2,individual,96000,256,none,dummy,ok,ok,14.8,15.91,1.1099999999999994,15.55,16.38,0,0,835.0,130.6,907.8,809.2,,
+pedal7,H2,pool-add,96000,256,none,dummy,ok,ok,13.97,17.37,3.4000000000000004,15.76,24.43,0,0,136.0,42.2,777.2,625.2,,
+pedal7,H3,shared-process,96000,256,none,dummy,ok,ok,13.95,19.17,5.220000000000002,14.51,22.84,0,0,145.9,54.6,172.5,101.2,,
+pedal7,H4,individual,96000,256,none,dummy,ok,ok,14.29,18.42,4.130000000000003,14.89,19.51,0,0,870.4,167.1,2406.0,2401.6,,
+pianoteq,H1,-,96000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,96000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,96000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,96000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+cvc16,H1,shared-process,192000,128,none,dummy,ok,ok,41.94,41.39,-0.5499999999999972,45.19,42.19,148,0,134.1,53.5,548.6,167.6,"xruns: the probe counted 148, jackd logged 18 event(s)",
+cvc16,H2,chain,192000,128,none,dummy,ok,ok,29.7,28.49,-1.2100000000000009,35.71,31.77,3,0,141.9,50.6,2921.9,724.2,,
+cvc16,H2,chain-add,192000,128,none,dummy,ok,ok,28.95,28.63,-0.3200000000000003,31.27,33.48,2,0,140.6,39.2,187.9,37.1,,
+cvc16,H2,individual,192000,128,none,dummy,ok,ok,44.13,50.81,6.68,56.56,51.73,14,0,1850.5,224.0,638.8,291.6,"xruns: the probe counted 14, jackd logged 3 event(s)",
+cvc16,H3,shared-process,192000,128,none,dummy,ok,ok,36.84,44.34,7.5,50.2,45.88,16,0,150.4,74.7,438.7,186.2,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 16, jackd logged 2 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,192000,128,none,dummy,ok,ok,47.85,53.68,5.829999999999998,63.96,66.34,99,0,1991.0,368.3,6489.2,5799.8,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 99, jackd logged 26 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,192000,128,none,dummy,ok,ok,7.18,10.19,3.01,7.27,12.14,0,0,117.6,18.0,76.8,17.2,,
+cvc3,H2,chain,192000,128,none,dummy,ok,ok,5.87,7.52,1.6499999999999995,5.99,7.99,1,0,125.8,24.7,297.9,110.3,,
+cvc3,H2,chain-add,192000,128,none,dummy,ok,ok,6.2,9.12,2.919999999999999,9.1,19.12,0,0,125.3,23.5,35.6,17.7,,
+cvc3,H2,individual,192000,128,none,dummy,ok,ok,7.63,10.38,2.750000000000001,10.32,11.7,0,0,352.8,47.4,109.1,41.6,,
+cvc3,H3,shared-process,192000,128,none,dummy,ok,ok,7.69,10.69,2.999999999999999,7.78,12.02,0,0,136.1,38.7,73.2,33.3,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,192000,128,none,dummy,ok,ok,7.46,10.2,2.7399999999999993,8.33,10.86,0,0,372.8,67.8,1079.7,941.3,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,192000,128,none,dummy,ok,ok,16.69,20.18,3.4899999999999984,21.92,21.69,1,0,127.1,34.2,198.9,75.9,,
+cvc8,H2,chain,192000,128,none,dummy,ok,ok,11.84,13.68,1.8399999999999999,11.86,14.56,0,0,135.0,37.4,879.6,363.8,,
+cvc8,H2,chain-add,192000,128,none,dummy,ok,ok,11.88,13.48,1.5999999999999996,12.12,13.98,0,0,134.4,32.6,50.7,26.1,,
+cvc8,H2,individual,192000,128,none,dummy,ok,ok,18.86,22.81,3.9499999999999993,19.28,23.39,3,0,929.5,115.5,317.4,112.9,,
+cvc8,H3,shared-process,192000,128,none,dummy,ok,ok,17.17,21.77,4.599999999999998,22.95,28.0,0,0,143.0,52.9,203.4,101.8,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,192000,128,none,dummy,ok,ok,19.18,23.52,4.34,19.45,23.9,59,0,995.9,183.6,2838.9,2633.1,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 59, jackd logged 11 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,192000,128,none,dummy,ok,ok,36.47,43.87,7.399999999999999,37.77,52.9,11,0,140.3,61.8,699.4,417.0,"xruns: the probe counted 11, jackd logged 2 event(s)",
+cvp16,H2,chain,192000,128,none,dummy,ok,ok,27.08,28.97,1.8900000000000006,27.23,29.64,1,0,148.3,59.3,2574.3,1454.2,,
+cvp16,H2,chain-add,192000,128,none,dummy,ok,ok,27.55,28.84,1.2899999999999991,31.1,29.11,0,0,147.0,46.6,355.3,327.8,,
+cvp16,H2,individual,192000,128,none,dummy,ok,ok,44.35,52.32,7.969999999999999,48.42,53.24,10,0,1881.1,260.4,1139.2,803.2,"xruns: the probe counted 10, jackd logged 3 event(s)",
+cvp16,H3,shared-process,192000,128,none,dummy,ok,ok,35.71,44.83,9.119999999999997,36.15,46.79,38,0,149.9,75.1,407.4,189.5,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 38, jackd logged 4 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,192000,128,none,dummy,ok,ok,48.72,53.22,4.5,73.48,54.05,151,0,1996.4,379.3,6464.1,5870.4,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 151, jackd logged 29 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,192000,128,none,dummy,ok,ok,18.16,22.36,4.199999999999999,18.2,23.23,0,0,132.9,41.0,370.4,261.7,,
+cvp8,H2,chain,192000,128,none,dummy,ok,ok,14.7,16.2,1.5,19.42,21.06,0,0,141.1,44.4,1254.6,719.5,,
+cvp8,H2,chain-add,192000,128,none,dummy,ok,ok,14.06,15.82,1.7599999999999998,14.87,16.34,0,0,140.4,40.0,250.1,236.1,,
+cvp8,H2,individual,192000,128,none,dummy,ok,ok,25.59,25.3,-0.28999999999999915,44.36,26.09,10,0,943.5,132.6,579.9,461.9,"xruns: the probe counted 10, jackd logged 1 event(s)",
+cvp8,H3,shared-process,192000,128,none,dummy,ok,ok,18.58,24.6,6.020000000000003,22.7,38.92,0,0,142.4,53.8,191.7,84.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,192000,128,none,dummy,ok,ok,21.94,25.24,3.299999999999997,22.32,25.82,62,0,997.0,187.6,3058.8,2626.7,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 62, jackd logged 12 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,192000,128,none,dummy,ok,ok,0.61,2.42,1.81,0.76,3.44,0,0,110.8,8.5,,,,
+idle,H2,-,192000,128,none,dummy,ok,ok,0.59,1.86,1.27,0.88,2.82,2,0,5.0,5.0,,,,
+idle,H3,-,192000,128,none,dummy,ok,ok,0.9,4.23,3.3300000000000005,0.91,5.06,0,0,131.8,30.7,,,,
+idle,H4,-,192000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,192000,128,none,dummy,ok,ok,66.63,69.85,3.219999999999999,69.56,70.72,62,0,130.0,36.2,594.6,551.5,"xruns: the probe counted 62, jackd logged 25 event(s)",
+pedal7,H2,chain-add,192000,128,none,dummy,ok,ok,73.61,63.81,-9.799999999999997,93.79,64.68,109,0,137.8,37.1,619.3,566.7,,
+pedal7,H2,individual,192000,128,none,dummy,ok,ok,77.08,73.57,-3.510000000000005,91.4,74.1,157,0,837.2,132.5,967.8,937.1,"xruns: the probe counted 157, jackd logged 76 event(s)",
+pedal7,H2,pool-add,192000,128,none,dummy,ok,ok,74.33,71.09,-3.239999999999995,95.26,78.62,597,0,138.2,44.3,890.9,663.5,"xruns: the probe counted 597, jackd logged 290 event(s)",
+pedal7,H3,shared-process,192000,128,none,dummy,ok,ok,73.57,70.41,-3.1599999999999966,99.16,74.13,66,0,145.3,54.0,299.0,97.2,"xruns: the probe counted 66, jackd logged 26 event(s)",
+pedal7,H4,individual,192000,128,none,dummy,ok,ok,80.06,70.76,-9.299999999999997,92.52,71.6,305,0,872.9,169.2,3359.7,2510.8,"xruns: the probe counted 305, jackd logged 133 event(s)",
+pianoteq,H1,-,192000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,192000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,192000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,192000,128,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+cvc16,H1,shared-process,192000,256,none,dummy,ok,ok,30.45,34.34,3.890000000000004,34.14,34.75,0,0,134.1,53.5,392.6,180.3,,
+cvc16,H2,chain,192000,256,none,dummy,ok,ok,25.99,27.99,2.0,29.13,29.58,0,0,141.8,50.5,1935.3,915.9,,
+cvc16,H2,chain-add,192000,256,none,dummy,ok,ok,25.71,26.42,0.7100000000000009,27.05,26.69,0,0,140.7,39.2,75.7,36.5,,
+cvc16,H2,individual,192000,256,none,dummy,ok,ok,34.09,47.36,13.269999999999996,36.89,56.96,2,0,1850.5,224.0,668.6,371.0,,
+cvc16,H3,shared-process,192000,256,none,dummy,ok,ok,29.32,45.31,15.990000000000002,29.38,53.22,0,0,150.4,74.5,391.3,212.8,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc16,H4,individual,192000,256,none,dummy,ok,ok,35.74,53.38,17.64,39.9,75.29,232,0,1991.0,368.2,6037.8,6473.3,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 232, jackd logged 18 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H1,shared-process,192000,256,none,dummy,ok,ok,6.04,9.16,3.12,6.08,12.94,0,0,117.6,18.0,69.2,25.1,,
+cvc3,H2,chain,192000,256,none,dummy,ok,ok,5.38,6.85,1.4699999999999998,5.52,11.78,0,0,125.8,24.7,316.7,111.2,,
+cvc3,H2,chain-add,192000,256,none,dummy,ok,ok,5.43,7.67,2.24,6.25,19.15,0,0,125.3,23.5,36.9,17.0,,
+cvc3,H2,individual,192000,256,none,dummy,ok,ok,6.15,7.49,1.3399999999999999,6.28,8.21,0,0,352.7,47.4,105.4,38.4,,
+cvc3,H3,shared-process,192000,256,none,dummy,ok,ok,6.48,9.16,2.6799999999999997,6.65,9.82,0,0,136.1,38.7,68.2,44.7,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc3,H4,individual,192000,256,none,dummy,ok,ok,6.2,9.2,2.999999999999999,6.75,20.78,0,0,372.9,67.7,1076.3,1080.5,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H1,shared-process,192000,256,none,dummy,ok,ok,13.31,16.13,2.8199999999999985,13.35,20.21,0,0,127.1,34.3,240.4,73.8,,
+cvc8,H2,chain,192000,256,none,dummy,ok,ok,11.25,12.34,1.0899999999999999,11.8,14.91,0,0,135.0,37.3,890.6,324.7,,
+cvc8,H2,chain-add,192000,256,none,dummy,ok,ok,11.17,12.95,1.7799999999999994,11.37,19.93,0,0,134.4,32.6,54.2,24.5,,
+cvc8,H2,individual,192000,256,none,dummy,ok,ok,15.25,19.21,3.960000000000001,18.59,29.16,0,0,929.4,115.5,277.1,110.8,,
+cvc8,H3,shared-process,192000,256,none,dummy,ok,ok,13.56,21.21,7.65,13.72,38.34,0,0,143.0,52.9,184.8,108.2,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvc8,H4,individual,192000,256,none,dummy,ok,ok,15.11,26.39,11.280000000000001,15.72,39.49,0,0,995.6,183.6,2838.1,2914.2,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H1,shared-process,192000,256,none,dummy,ok,ok,31.47,35.21,3.740000000000002,35.68,42.12,6,0,140.3,61.8,671.2,397.0,"xruns: the probe counted 6, jackd logged 1 event(s)",
+cvp16,H2,chain,192000,256,none,dummy,ok,ok,26.16,27.98,1.8200000000000003,27.02,36.01,0,0,148.3,59.3,2611.2,1362.3,,
+cvp16,H2,chain-add,192000,256,none,dummy,ok,ok,25.95,27.18,1.2300000000000004,25.96,27.62,0,0,147.0,46.6,343.9,346.7,,
+cvp16,H2,individual,192000,256,none,dummy,ok,ok,35.75,38.83,3.0799999999999983,41.27,39.07,0,0,1881.1,260.5,1144.2,760.2,,
+cvp16,H3,shared-process,192000,256,none,dummy,ok,ok,31.33,39.01,7.68,36.32,67.59,0,0,149.9,75.2,383.3,165.3,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp16,H4,individual,192000,256,none,dummy,ok,ok,38.41,39.21,0.8000000000000043,58.69,39.57,242,0,1996.4,379.3,6040.0,5409.1,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 242, jackd logged 19 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H1,shared-process,192000,256,none,dummy,ok,ok,16.05,18.1,2.0500000000000007,19.84,19.65,0,0,132.9,41.0,369.7,266.6,,
+cvp8,H2,chain,192000,256,none,dummy,ok,ok,13.3,14.25,0.9499999999999993,13.52,14.39,0,0,141.1,44.4,1279.0,689.0,,
+cvp8,H2,chain-add,192000,256,none,dummy,ok,ok,13.48,14.5,1.0199999999999996,15.27,15.42,0,0,140.4,40.0,251.3,237.1,,
+cvp8,H2,individual,192000,256,none,dummy,ok,ok,17.07,20.48,3.41,17.18,27.93,0,0,943.5,132.7,637.3,440.4,,
+cvp8,H3,shared-process,192000,256,none,dummy,ok,ok,15.79,17.93,2.1400000000000006,16.96,18.05,0,0,142.4,53.8,183.1,97.1,"LV2 builds of omx-comp, omx-delay, omx-drive","LV2 builds of omx-comp, omx-delay, omx-drive"
+cvp8,H4,individual,192000,256,none,dummy,ok,ok,17.26,18.92,1.6600000000000001,17.7,19.37,15,0,997.0,187.7,2798.0,2541.1,"LV2 builds of omx-comp, omx-delay, omx-drive; xruns: the probe counted 15, jackd logged 2 event(s)","LV2 builds of omx-comp, omx-delay, omx-drive"
+idle,H1,-,192000,256,none,dummy,ok,ok,1.57,0.72,-0.8500000000000001,12.76,1.1,2,0,110.8,8.5,,,,
+idle,H2,-,192000,256,none,dummy,ok,ok,0.33,0.62,0.29,0.46,0.65,1,0,5.0,5.0,,,,
+idle,H3,-,192000,256,none,dummy,ok,ok,0.55,2.23,1.68,0.76,2.37,0,0,131.8,30.8,,,,
+idle,H4,-,192000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,jalv runs one plugin per process; it has no host without a plugin,jalv runs one plugin per process; it has no host without a plugin
+pedal7,H1,shared-process,192000,256,none,dummy,ok,ok,40.32,48.29,7.969999999999999,46.03,57.26,0,0,130.0,36.1,617.9,544.6,,
+pedal7,H2,chain-add,192000,256,none,dummy,ok,ok,37.45,38.67,1.2199999999999989,37.57,38.83,0,0,137.8,37.1,587.3,575.0,,
+pedal7,H2,individual,192000,256,none,dummy,ok,ok,41.05,44.23,3.1799999999999997,41.31,52.73,0,0,837.2,132.5,951.3,990.3,,
+pedal7,H2,pool-add,192000,256,none,dummy,ok,ok,39.55,41.77,2.220000000000006,46.15,46.45,0,0,138.2,44.4,729.8,647.6,,
+pedal7,H3,shared-process,192000,256,none,dummy,ok,ok,39.82,42.54,2.719999999999999,44.52,46.75,0,0,145.3,53.9,201.1,98.1,,
+pedal7,H4,individual,192000,256,none,dummy,ok,ok,40.0,41.97,1.9699999999999989,41.72,44.15,8,0,872.9,169.2,2598.2,2313.7,"xruns: the probe counted 8, jackd logged 2 event(s)",
+pianoteq,H1,-,192000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H2,-,192000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H3,-,192000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
+pianoteq,H4,-,192000,256,none,dummy,unsupported,unsupported,,,,,,,,,,,,Pianoteq is not on this machine (no --pianoteq-dir),Pianoteq is not on this machine (no --pianoteq-dir)
