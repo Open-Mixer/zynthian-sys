@@ -5,7 +5,9 @@ A look is one file in `config/ui-looks/`, named after its skin: `stock.sh`, `vin
 colours, `ZYNTHIAN_UI_LOOK` (how the controllers are drawn: `stock` is upstream's arc, `vintage` the Tk drawing) and,
 for a look that draws `vintage`, the drawing's seven colours and its 42 geometry tokens (the knob's tick ring, rim,
 shade, knurl, cap and pointer, the pickup marker, the switch's pill, the selector's strip, the display's glass, the
-selection frame). `sbin/omx-ui-look.sh` writes a look into `zynthian_envars.sh`.
+selection frame). After those, from omx-panel 0.17.6, a look carries the style each control kind wears, one
+`ZYNTHIAN_UI_STYLE_<KIND>` line per kind (`ZYNTHIAN_UI_STYLE_KNOB="metal"`). `sbin/omx-ui-look.sh` writes a look into
+`zynthian_envars.sh`.
 
 **These files are generated, never edited by hand** (the owner, 2026-11-28: Zynthian's look is configurable like a
 skin, one skin definition, everything generated from it). The source of each is a skin file in omx-panel,

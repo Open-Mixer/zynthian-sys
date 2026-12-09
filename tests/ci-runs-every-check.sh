@@ -11,7 +11,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CI=${CI_FILE:-$HERE/../.github/workflows/ci.yml}
 
 # script: what it needs
-NOT_IN_CI="modhost-backend-check.sh"   # a running JACK server, plugin-hostd and omx-clap-host as root, port 5555 free: a Zynthian
+NOT_IN_CI="modhost-backend-check.sh modgui-sync-device-check.sh linuxsampler-sfz-device-check.sh"
+# modhost-backend-check.sh: a running JACK server, plugin-hostd and omx-clap-host as root, port 5555 free: a Zynthian
+# modgui-sync-device-check.sh: a Zynthian as root: the real apt, systemd, omx-modgui-sync and plugin-qualify-sync, hundreds of generated bundles
+# linuxsampler-sfz-device-check.sh: Zynthian's SFZ data, linuxsampler, jackd, and for the LV2 form jalv and linuxsampler.lv2
 
 fails=0
 ok() { echo "ok   $*"; }

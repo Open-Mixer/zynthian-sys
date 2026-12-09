@@ -6,7 +6,15 @@
 #   omx-search-paths.sh
 #
 # - lv2_path in $PHD_CONF is Zynthian's LV2_PATH (zynthian_envars.sh, written
-#   by update_zynthian_sys.sh), and clap_path its CLAP directories: the
+#   by update_zynthian_sys.sh) WITHOUT the folder of the generated bundles
+#   (sbin/omx-modgui-look.sh --dir; MOD GUIs and port groups, read by MOD-UI
+#   and the UI through lilv, not by plugin-hostd, which takes a plugin's
+#   groups from the descriptions store). What plugin-hostd searches is what
+#   plugin-qualify-sync scans, what it waits a minute of quiet on before a
+#   run, and what plugin-qualify-sync.path watches (its generator): a MOD GUI
+#   sync writes a bundle there every few seconds for hours, and with the
+#   folder on the list no plugin installed meanwhile was qualified (#76).
+#   clap_path is its CLAP directories: the
 #   packages' /usr/lib/clap and /usr/local/lib/clap, where the plugins built
 #   on the device (Surge XT) go. The settings file is over the environment, so
 #   every plugin-hostd started with it searches exactly these.
@@ -64,9 +72,11 @@ joined() { echo "$1${2:+${1:+:}$2}"; }
 [ -f "$PHD_CONF" ] || { echo "no $PHD_CONF: nothing to write" >&2; exit 0; }
 [ -n "$LV2_PATH" ] || { echo "no LV2_PATH in $ENVARS: $PHD_CONF left as it is" >&2; exit 1; }
 
-# lv2_path is Zynthian's LV2_PATH; clap_path starts with Zynthian's CLAP
+# lv2_path is Zynthian's LV2_PATH without the generated bundles' folder; clap_path starts with Zynthian's CLAP
 # directories and keeps any other one it holds (plugin-hostd has no clap_extra)
-put "$PHD_CONF" lv2_path "$LV2_PATH"
+GENERATED=${MODGUI_DIR:-$("$(dirname "$(readlink -f "$0")")/omx-modgui-look.sh" --dir)}
+[ -n "$GENERATED" ] || { echo "no folder of the generated bundles (omx-modgui-look.sh --dir): $PHD_CONF left as it is" >&2; exit 1; }
+put "$PHD_CONF" lv2_path "$(missing_dirs "$GENERATED" "$LV2_PATH")"
 put "$PHD_CONF" clap_path "$(joined "$ZYNTHIAN_CLAP_PATH" "$(missing_dirs "$ZYNTHIAN_CLAP_PATH" "$(conf_get "$PHD_CONF" clap_path)")")"
 
 [ -f "$QUALIFY_CONF" ] || exit 0

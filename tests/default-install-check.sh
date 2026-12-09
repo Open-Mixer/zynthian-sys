@@ -90,7 +90,19 @@ assert_defaults() {
 	# plugin-hostd.conf: Zynthian's directories (sbin/omx-search-paths.sh); qualify.conf names it
 	local lv2_path
 	lv2_path=$(sed -n "s/^export LV2_PATH=[\"']\{0,1\}\([^\"']*\).*/\1/p" "$ENVARS" | tail -n 1)
-	check "plugin-hostd.conf: lv2_path is Zynthian's LV2_PATH" test "$(conf "$PHD_CONF" lv2_path)" = "$lv2_path"
+	# the generated bundles' folder (#76): on LV2_PATH, written by omx-panel-sync under the one lock, NOT searched by
+	# plugin-hostd (what it searches, plugin-qualify-sync waits on and plugin-qualify-sync.path watches)
+	local generated
+	generated=$("$SYS_DIR/sbin/omx-modgui-look.sh" --dir)
+	check "the generated bundles' folder ($generated) is on Zynthian's LV2_PATH" \
+		bash -c 'case ":$1:" in *":$2:"*) true ;; *) false ;; esac' _ "$lv2_path" "$generated"
+	check "plugin-hostd.conf: lv2_path is Zynthian's LV2_PATH without that folder" \
+		test "$(conf "$PHD_CONF" lv2_path)" = "$(tr ':' '\n' <<<"$lv2_path" | grep -vxF "$generated" | paste -sd:)"
+	check "plugin-hostd itself answers a search list without it" bash -c \
+		'! plugin-hostd -c "$1" --search-path | awk -F "\t" "\$2 == \"effective\" { print \$3 }" | tr ":" "\n" | grep -qxF "$2"' _ "$PHD_CONF" "$generated"
+	check "omx-panel-sync writes its bundles there, under the one lock" bash -c \
+		'grep -qx "Environment=MODGUI_DIR=$1" "$2" && grep -qx "ExecStart=/usr/bin/flock /run/lock/omx-modgui-sync.lock /usr/bin/omx-panel-sync" "$2" && test -x /usr/bin/flock' \
+		_ "$generated" /etc/systemd/system/omx-panel-sync.service.d/zynthian.conf
 	check "plugin-hostd.conf: clap_path holds /usr/local/lib/clap" grep -q '^clap_path .*/usr/local/lib/clap' "$PHD_CONF"
 	mkdir -p "$work/empty"
 	check "qualify.conf: hostd_conf is plugin-hostd.conf" test "$(conf "$QUALIFY_CONF" hostd_conf)" = "$PHD_CONF"

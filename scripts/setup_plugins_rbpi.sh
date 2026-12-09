@@ -99,7 +99,8 @@ $ZYNTHIAN_RECIPE_DIR/install_swh.sh
 #$ZYNTHIAN_RECIPE_DIR/install_mod-utilities.sh
 $ZYNTHIAN_RECIPE_DIR/install_mod-tap.sh
 #$ZYNTHIAN_RECIPE_DIR/install_mod-mda.sh
-#$ZYNTHIAN_RECIPE_DIR/install_dexed_lv2.sh
+# Dexed from source with its recipe patch: the prebuilt crashes on the first note (omx-clap-core#298)
+$ZYNTHIAN_RECIPE_DIR/install_dexed_lv2.sh
 $ZYNTHIAN_RECIPE_DIR/install_setBfree-controller.sh
 $ZYNTHIAN_RECIPE_DIR/install_string-machine.sh
 $ZYNTHIAN_RECIPE_DIR/install_midi_display.sh
@@ -127,7 +128,7 @@ $ZYNTHIAN_RECIPE_DIR/install_faust_lv2.sh
 $ZYNTHIAN_RECIPE_DIR/install_x42_plugins.sh
 
 # Zynthian pre-compiled plugins
-$ZYNTHIAN_RECIPE_DIR/install_dexed_prebuilt.sh
+#$ZYNTHIAN_RECIPE_DIR/install_dexed_prebuilt.sh
 $ZYNTHIAN_RECIPE_DIR/install_surge_xt_prebuilt.sh
 $ZYNTHIAN_RECIPE_DIR/install_monique_monosynth_prebuilt.sh
 $ZYNTHIAN_RECIPE_DIR/install_odin2_prebuilt.sh

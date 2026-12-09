@@ -92,6 +92,12 @@ apt-get -y --allow-unauthenticated  install deb-multimedia-keyring
 wget https://launchpad.net/~kxstudio-debian/+archive/kxstudio/+files/kxstudio-repos_11.1.0_all.deb
 sudo dpkg -i kxstudio-repos_11.1.0_all.deb
 rm -f kxstudio-repos_11.1.0_all.deb
+# Debian has priority over the KXStudio PPAs (Ubuntu builds, some with dependencies missing in trixie, e.g. calf-plugins)
+cat > /etc/apt/preferences.d/zynthian-kxstudio <<EOF
+Package: *
+Pin: release o=LP-PPA-kxstudio-debian-*
+Pin-Priority: 100
+EOF
 
 # Zynthian
 #wget -O - https://deb.zynthian.org/deb-zynthian-org.gpg > /etc/apt/trusted.gpg.d/deb-zynthian-org.gpg
@@ -542,6 +548,8 @@ $ZYNTHIAN_RECIPE_DIR/install_openmixer.sh
 #------------------------------------------------
 cd "$ZYNTHIAN_SYS_DIR/scripts"
 ./setup_plugins_rbpi.sh
+
+$ZYNTHIAN_RECIPE_DIR/install_arpeggiator.sh
 
 #------------------------------------------------
 # Install Ableton Link Support

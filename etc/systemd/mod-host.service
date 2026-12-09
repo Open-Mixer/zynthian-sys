@@ -14,6 +14,7 @@ Environment=LV2_PATH=#LV2_PATH#
 Environment=JACKD_BIN_PATH=#JACKD_BIN_PATH#
 Environment=ZYNTHIAN_CONFIG_DIR=#ZYNTHIAN_CONFIG_DIR#
 Environment=ZYNTHIAN_SYS_DIR=#ZYNTHIAN_SYS_DIR#
+ExecStartPre=#JACKD_BIN_PATH#/jack_wait -w
 ExecStart=#ZYNTHIAN_SYS_DIR#/sbin/mod-host-backend.sh start
 ExecStop=#ZYNTHIAN_SYS_DIR#/sbin/mod-host-backend.sh stop
 TimeoutStartSec=20

@@ -41,9 +41,14 @@ want=$(echo $KEYS | tr ' ' '\n')
 
 # --- the files
 check "stock.sh sets the sixteen colours, the font, the six grid colours and ZYNTHIAN_UI_LOOK, in order, and nothing else" test "$(keys "$LOOKS/stock.sh" 2>/dev/null)" = "$want"
-check "vintage.sh sets those in order first, ZYNTHIAN_UI_LOOK last, and the drawing's tokens between" \
+# after ZYNTHIAN_UI_LOOK a look may carry only the style each control kind wears, ZYNTHIAN_UI_STYLE_<KIND> (omx-panel
+# docs/looks-widget-library-and-skin.md section 13: the tk rendering adds them after the token lines, inside the pin)
+check "vintage.sh sets those in order first, ZYNTHIAN_UI_LOOK last of its tokens, the drawing's tokens between, and after it only the styles of its control kinds" \
 	test "$(keys "$LOOKS/vintage.sh" 2>/dev/null | head -n 23)" = "$(echo "$want" | head -n 23)" -a \
-	"$(keys "$LOOKS/vintage.sh" 2>/dev/null | tail -n 1)" = ZYNTHIAN_UI_LOOK -a "$(keys "$LOOKS/vintage.sh" 2>/dev/null | wc -l)" -gt 24
+	"$(keys "$LOOKS/vintage.sh" 2>/dev/null | grep -v '^ZYNTHIAN_UI_STYLE_' | tail -n 1)" = ZYNTHIAN_UI_LOOK -a \
+	"$(keys "$LOOKS/vintage.sh" 2>/dev/null | grep -vc '^ZYNTHIAN_UI_STYLE_')" -gt 24 -a \
+	"$(keys "$LOOKS/vintage.sh" 2>/dev/null | sed '1,/^ZYNTHIAN_UI_LOOK$/d' | grep -vc '^ZYNTHIAN_UI_STYLE_')" = 0 -a \
+	"$(keys "$LOOKS/vintage.sh" 2>/dev/null | sed '/^ZYNTHIAN_UI_LOOK$/,$d' | grep -c '^ZYNTHIAN_UI_STYLE_')" = 0
 check "every look names itself on its first line" \
 	bash -c 'for f in "$1"/*.sh; do head -n 1 "$f" | grep -q "^# [A-Za-z]"; done' _ "$LOOKS"
 check "every look says on its second line it is generated from its own skin" \
