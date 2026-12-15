@@ -58,6 +58,9 @@ fi
 # LDAC decoder, spandsp), would stop the build. Features the rules name themselves keep their setting; the rest are
 # built when their library is there and skipped when it is not.
 sed -i 's/-Dauto_features=enabled/-Dauto_features=auto/' debian/rules
+# ... except the ones the rules force on: PipeWire 1.6.12's libcamera plugin needs libcamera >= 0.6.0 and trixie has
+# 0.4.0 (meson stops with "found 0.4.0 but need >= 0.6.0"), so it is built only where the library is new enough
+sed -i 's/-Dlibcamera=enabled/-Dlibcamera=auto/' debian/rules
 # our patches: only those the source does not have already (the reverse applies cleanly when it has them)
 for p in "$PATCH_DIR"/*.patch; do
 	[ -e "$p" ] || continue
