@@ -33,6 +33,10 @@ apt-get install --no-install-recommends pipewire pipewire-jack wireplumber
 systemctl restart jack2 zynthian
 ```
 
+The recipe needs the `deb-src` line of the archive pipewire comes from. On Raspberry Pi OS it is in
+`/etc/apt/sources.list.d/raspi.list`, commented out: uncomment it, then `apt-get update`, before the recipe runs (the
+recipe names the line when it is missing).
+
 `zynthian_pipewire.sh status` prints `pipewire` or `jack2`. `zynthian_pipewire.sh config` writes PipeWire's
 configuration from `JACKD_OPTIONS` again; jack2.service runs it before every start anyway.
 
@@ -57,7 +61,8 @@ on.
   does exactly that every time it removes a plugin. Upstream fixed it in commit 3aa4cf18f, first released in 1.6.10.
   Debian trixie and Raspberry Pi OS ship 1.4.2. `scripts/recipes/install_pipewire-jack.sh` rebuilds the installed
   PipeWire source package with that commit as `<version>+zynthian1` and installs it. It needs the archive's
-  `deb-src` line and does nothing if the fix is already there. `zynthian_pipewire.sh jack-fix` accepts upstream
+  `deb-src` line (on Raspberry Pi OS commented out in `/etc/apt/sources.list.d/raspi.list`: uncomment it, then
+  `apt-get update`) and does nothing if the fix is already there. `zynthian_pipewire.sh jack-fix` accepts upstream
   1.6.10 or later, or a build whose changelog names the fix.
 - **pipewire-jack's libjack is not found** (`/usr/lib/*/pipewire-0.3/jack/libjack.so.0`).
 - **the card does not have the rate in `JACKD_OPTIONS` (`-r`).** `config` asks the card for its rates
