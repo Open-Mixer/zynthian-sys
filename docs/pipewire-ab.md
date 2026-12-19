@@ -205,7 +205,7 @@ cause was not established, so the rack is one round each.
 | filter-chain node (biquad) on the output | - | **not shown**: the node loads and is linked, but passed silence even as a plain copy (format never negotiated) in this setup |
 | network modules (rtp, roc, avb, netjack2, vban, raop, zeroconf) | - | load and run, except rtp-source (needs a real address); no stream was sent |
 | MIDI 2.0 (UMP) | - | PipeWire's MIDI ports carry UMP; Zynthian's ports are MIDI 1.0, so it gets MIDI 1.0 |
-| Bluetooth | - | **not tested** (no paired A2DP sink or BLE-MIDI controller) |
+| Bluetooth | - | A2DP out works with Zynthian's Bluetooth on: aptX HD, 48 kHz, a 1 kHz tone steady within 0.01 dB, no dropout or xrun, 135.9 ms reported latency; A2DP in and BLE MIDI not tested |
 
 The forum threads reported that the UI, ZynMidiRouter and mod-host break under pw-jack. On trixie with PipeWire 1.4.2
 they work; what those threads hit is most likely the port names (`jack.default-as-system`) and pre-1.0 PipeWire.
@@ -246,7 +246,7 @@ Against:
 - **No loopback latency.** No loopback cable on the Mbox, so latency is what each server reports, not what was
   measured round trip.
 - **Pianoteq not measured**: not installed on the test Pi.
-- **Bluetooth not tested**, neither A2DP nor BLE-MIDI.
+- **Bluetooth: only A2DP out tested** (to one laptop, aptX HD); A2DP in and BLE MIDI not tested.
 - **One device, one night.** One Pi 5; the wide pass is one repeat per row and no stress; only the deep pass has
   repeats and stress.
 - **Xrun counts are not symmetric**: on jack2 the count is the larger of the probe's callbacks and jackd's log; on

@@ -103,7 +103,10 @@ The harness, the raw results and the full write-up are on zynthian-sys pull requ
 - **No RME Babyface on the Pi**: the card figures are the Mbox 2 at 48 kHz only. 96 and 192 kHz were measured
   on the dummy driver, not on a card.
 - **Pianoteq not measured**: no Pianoteq on the bench Pi.
-- **Bluetooth untested**: no paired A2DP sink or BLE-MIDI controller.
+- **Bluetooth: A2DP out measured, the rest untested**. With Zynthian's Bluetooth on, the PipeWire option plays
+  Zynthian's main output to an A2DP sink: aptX HD at 48 kHz to a paired laptop, a 1 kHz tone level-steady within
+  0.01 dB with no dropout or xrun, 135.9 ms reported latency (not measured). A peer that is both source and sink
+  needs its A2DP profile chosen by hand. Audio from a Bluetooth source into Zynthian, and BLE MIDI, are untested.
 - **Latency is reported, not measured**: no loopback cable, so only the latency each server reports.
 - What does not work on pipewire-jack: JACK internal clients (`jack_load`), and named JACK servers. Zynthian uses
   neither. Transport through python JACK-Client 0.5.5 crashes. Zynthian's own transport is C and works.
