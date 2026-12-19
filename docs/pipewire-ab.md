@@ -193,7 +193,7 @@ cause was not established, so the rack is one round each.
 | mod-host: add a plugin, link it, remove it, x20 | 20/20 | 20/20 (on 1.4.2; the close double free was not triggered by this pattern, the opt-in still requires the fix) |
 | freewheel | pass | pass (152 736 vs 87 953 cycles/s freewheeling; both far above real time) |
 | transport + timebase, zynseq's C calls | pass | pass |
-| transport through python JACK-Client 0.5.5 | pass | **fails**: the process aborts ("corrupted size vs. prev_size") |
+| transport through python JACK-Client 0.5.5 | pass | **fails**: the process aborts ("corrupted size vs. prev_size"); re-run on 1.6.12 it fails on **both** servers, a JACK-Client bug on 64-bit ARM (see [Measured since](#measured-since-on-pipewire-1612)) |
 | JACK internal client (`jack_load`) | pass | **fails** (status 0x41): pipewire-jack has none; Zynthian calls none |
 | `JACK_DEFAULT_SERVER` | honoured | ignored; Zynthian uses the default server |
 | port names `system:playback_N` | yes | only with `jack.default-as-system = true` (the opt-in sets it) |
@@ -202,13 +202,106 @@ cause was not established, so the rack is one round each.
 | rate changed live (48 to 96 kHz and back) | not possible | pass, the client got each callback |
 | a second card in the graph | needs `alsa_out` / `zita-j2a` | pass, two clocks rate-matched (USB card drives, dummy card follows), tone read back at -20.0 dBFS; **not** at a different rate (an `audio.rate = 96000` rule did not take) |
 | an ALSA program beside Zynthian | - | pass: `aplay -D pipewire` read in the JACK graph at its sent level |
-| filter-chain node (biquad) on the output | - | **not shown**: the node loads and is linked, but passed silence even as a plain copy (format never negotiated) in this setup |
+| filter-chain node (biquad) on the output | - | **not shown** on 1.4.2: the node loads and is linked, but passed silence even as a plain copy; **shown working on 1.6.12** (see [Measured since](#measured-since-on-pipewire-1612)) |
 | network modules (rtp, roc, avb, netjack2, vban, raop, zeroconf) | - | load and run, except rtp-source (needs a real address); no stream was sent |
 | MIDI 2.0 (UMP) | - | PipeWire's MIDI ports carry UMP; Zynthian's ports are MIDI 1.0, so it gets MIDI 1.0 |
 | Bluetooth | - | **not tested** (no paired A2DP sink or BLE-MIDI controller) |
 
 The forum threads reported that the UI, ZynMidiRouter and mod-host break under pw-jack. On trixie with PipeWire 1.4.2
 they work; what those threads hit is most likely the port names (`jack.default-as-system`) and pre-1.0 PipeWire.
+
+## Measured since, on PipeWire 1.6.12
+
+The same Pi 5, now with a USB Audio CODEC (TI PCM2902, `hw:CODEC`) in place of the Mbox 2, PipeWire 1.6.12
+(rebuilt for trixie by `scripts/recipes/install_pipewire-jack.sh`) and WirePlumber 0.5.8, jack2 1.9.22. PipeWire
+was switched on and off with `zynthian_pipewire.sh enable` / `disable` as in zynthian/zynthian-sys#250 (head
+8edee07), Zynthian running.
+
+### The headline rows again, on the current card
+
+Same method and scripts as above (`tools/ab/bench-ab.sh` with `CARD=hw:CODEC PERIODS=3`, the same benchmark, its
+`wide` pass at 48 kHz on the card and its `deep` pass), Zynthian and jack2.service stopped. The CODEC goes no higher
+than 48 kHz (16 bit), so there is no card row at 96 or 192 kHz. Raw: [pipewire-ab-codec.csv](pipewire-ab-codec.csv).
+`pedal7` did not run on either server this time (its tuner plugin, x42 Instrument Tuner, is no longer installed), so
+there are 33 ok rows per cell in the wide pass (39 before) and 18 in the deep pass (22 before).
+
+| | jack2 | PipeWire |
+|---|---|---|
+| Xruns at Zynthian's setting (48 kHz, 256 x3, on the card), deep pass, 18 rows x 3 repeats, with and without stress | 0 | 0 |
+| Xruns at 48 kHz / 256, wide pass (33 rows): rows with xruns, xruns | 4 rows, 84 | 2 rows, 2 |
+| Xruns at 48 kHz / 128, wide pass (33 rows): rows with xruns, xruns | 5 rows, 309 | 9 rows, 18 |
+| of which H4 (jalv, one process per plugin), 48 kHz / 128 | 285 | 9 |
+| DSP load, deep pass: rows where PipeWire is higher past the repeat spread | | 13 of 18 (5 the same) |
+| DSP load, wide pass: PipeWire / jack2 per row, median (128; 256) | | 1.22; 1.06 |
+| PSS, deep pass | | lower in 15 of 18 rows (3 the same) |
+| Reported latency, deep pass | 288 or 360 frames where the host reports it | the same in every row |
+
+The Mbox 2 rows read the same way: nothing to choose at Zynthian's setting, jack2's larger counts at 128 frames
+mostly jalv's, PipeWire's DSP load a little higher.
+
+### An EQ inside PipeWire, on the output
+
+A filter-chain with one `bq_peaking` band (+6 dB at 1 kHz, Q 1, stereo) between a sink and the card
+([tools/ab/eq-filter-chain.conf](../tools/ab/eq-filter-chain.conf)), run as its own PipeWire process beside
+Zynthian's, at 48 kHz / 256 x3. [tools/ab/eq-measure.py](../tools/ab/eq-measure.py) plays a -30 dBFS tone from one
+JACK client into the filter and records, from a second JACK client, the filter's output ports and the card's monitor
+ports (one client doing both would close a cycle in the graph, and PipeWire then never runs it). Raw:
+[pipewire-eq.csv](pipewire-eq.csv).
+
+| Hz | the band's curve (RBJ, computed) | filter output, L / R | card monitor, L / R | the card without the filter |
+|---|---|---|---|---|
+| 50 | +0.02 | +0.02 / +0.02 | +0.02 / +0.02 | +0.01 |
+| 100 | +0.07 | +0.06 / +0.06 | +0.06 / +0.06 | -0.01 |
+| 200 | +0.27 | +0.27 / +0.27 | +0.27 / +0.27 | 0.00 |
+| 500 | +1.88 | +1.88 / +1.88 | +1.88 / +1.88 | 0.00 |
+| 700 | +3.88 | +3.88 / +3.88 | +3.88 / +3.88 | 0.00 |
+| 1000 | +6.00 | +6.00 / +6.00 | +6.00 / +6.00 | 0.00 |
+| 1400 | +4.03 | +4.03 / +4.03 | +4.03 / +4.03 | 0.00 |
+| 2000 | +1.87 | +1.87 / +1.87 | +1.87 / +1.87 | 0.00 |
+| 5000 | +0.25 | +0.25 / +0.25 | +0.25 / +0.25 | 0.00 |
+| 10000 | +0.05 | +0.05 / +0.05 | +0.05 / +0.05 | 0.00 |
+
+Load, a 1 kHz tone at -30 dBFS for 60 s per round, the server's DSP load sampled every 100 ms, rounds alternating:
+
+| round | with the filter: DSP avg / p99 / max %, xruns | without it (tone straight to the card) |
+|---|---|---|
+| 1 | 4.26 / 6.56 / 13.39, 0 | 2.18 / 3.67 / 4.41, 0 |
+| 2 | 2.50 / 3.65 / 4.43, 0 | 2.18 / 3.25 / 4.26, 0 |
+| 3 | 2.52 / 3.93 / 5.02, 0 | 2.78 / 4.34 / 5.64, 0 |
+
+The filter's process: 0.3 % CPU, 9.6 MB RSS. The first round's higher figures came right after the frequency sweep;
+rounds 2 and 3 are within the spread of the rounds without it.
+
+### Transport from Python's JACK-Client: a JACK-Client bug on 64-bit ARM, both servers
+
+`ab-probe.py transport` (unchanged since the A/B), 3 runs per server:
+
+| | jack2 1.9.22 (`1.9.22~dfsg-4+omx1`) | pipewire-jack 1.6.12 |
+|---|---|---|
+| `Client.transport_query()` | fails 3/3: `AssertionError` in JACK-Client's `position2dict` (`unique_1 == unique_2`), exit 1 | fails 3/3: the same assertion, then glibc aborts ("corrupted size vs. prev_size"), exit 134 |
+| the same call from C ([tools/ab/position-size.c](../tools/ab/position-size.c)) | 144 bytes written, `unique_1 == unique_2` | 144 bytes written, `unique_1 == unique_2` |
+| `transport_start` / `transport_state` / `transport_locate` / `transport_stop` from JACK-Client | pass, 3/3 | pass, 3/3 |
+
+Why: jack2's `systemdeps.h` leaves `jack_position_t` unpacked on `__arm__`/`__aarch64__` (144 bytes, `unique_2` at
+offset 136), and both libjacks write that whole struct. JACK-Client 0.5.5 declares it packed and without
+`tick_double` (136 bytes, `unique_2` at 128), so it reads `unique_2` from the padding and libjack writes 8 bytes past
+its buffer: on jack2 the assertion fires first, on PipeWire glibc also catches the overwritten heap. Reported
+upstream as spatialaudio/jackclient-python#170 (open; 0.5.6 and 0.5.7 declare the struct the same way). It is not
+pipewire-jack's and not Zynthian's: Zynthian calls transport only from C (zynseq, zynsmf), and its tests call
+JACK-Client's start, stop, state and timebase callback, none of which passes a position buffer. The A/B's "pass" on
+jack2 was not reproduced on this Pi today.
+
+### Fixed since, measured under the PipeWire option
+
+- **a2jmidid and PipeWire both bridged ALSA MIDI**: a kernel MIDI port (snd-virmidi) had two JACK ports, zynautoconnect
+  wired both to ZynMidiRouter, and one note sent arrived twice. `enable` now keeps a2jmidid from starting while
+  jack2.service runs PipeWire (zynthian/zynthian-sys#250, 8edee07): one copy, one note.
+- **Port aliases lost**: pipewire-jack keeps no aliases on another client's ports, so zynautoconnect's own were lost
+  at every poll and it re-ran its MIDI wiring 29.5 times a minute, Zynthian's main process at 8.3 % CPU. It now keeps
+  them by port uuid (zynthian/zynthian-ui#638): 0 re-runs in 120 s, 4.5 % CPU (jack2: 0, 3.8 %).
+- **Port names**: of the 14 places in Zynthian that read a port's name, 4 read a different name under PipeWire.
+  zynautoconnect (zynthian/zynthian-ui#638, 86a80128 and 144c209a) and webconf's MIDI devices page
+  (zynthian/zynthian-webconf#222) now read the names jack2 gives.
 
 ## Pros and cons
 
@@ -233,20 +326,21 @@ Against:
   and at 128 frames on the card they were even outside jalv.
 - **pipewire-jack on trixie needs a rebuild** (the `jack_client_close` fix, upstream 1.6.10) until the distribution
   ships 1.6.10 or later. The opt-in refuses without it and ships the recipe.
-- **JACK features missing in pipewire-jack**: internal clients, named servers, and python JACK-Client's transport
-  query aborts. Zynthian uses none of them today; third-party scripts might.
-- **Found and not fixed**: the filter-chain node passed silence, and a second card's own rate rule did not take.
+- **JACK features missing in pipewire-jack**: internal clients and named servers. Zynthian uses neither today;
+  third-party scripts might. (Python JACK-Client's transport query fails on jack2 too on a Pi: see below.)
+- **Found and not fixed**: a second card's own rate rule did not take. (The filter-chain that passed silence on 1.4.2
+  works on 1.6.12.)
 - **WirePlumber is a second daemon** to configure and to keep from grabbing other cards (the opt-in disables every
   card but the one in `JACKD_OPTIONS`).
 
 ## What was not proven
 
-- **One card, one rate.** The card results are an Mbox 2 at 48 kHz. **96 and 192 kHz were measured on the dummy
+- **Two cards, one rate.** The card results are an Mbox 2 at 48 kHz, re-measured on a USB Audio CODEC at 48 kHz. **96 and 192 kHz were measured on the dummy
   driver only**: that compares two timers, not two drivers of a real interface. No other interface was tested.
-- **No loopback latency.** No loopback cable on the Mbox, so latency is what each server reports, not what was
-  measured round trip.
-- **Pianoteq not measured**: not installed on the test Pi.
-- **Bluetooth not tested**, neither A2DP nor BLE-MIDI.
+- **No loopback latency.** Latency is what each server reports, not a measured round trip: that needs a cable from
+  the card's output to its input, and someone to plug it.
+- **Bluetooth not tested**, neither A2DP nor BLE-MIDI: that needs a paired Bluetooth speaker or a BLE-MIDI
+  controller beside the Pi.
 - **One device, one night.** One Pi 5; the wide pass is one repeat per row and no stress; only the deep pass has
   repeats and stress.
 - **Xrun counts are not symmetric**: on jack2 the count is the larger of the probe's callbacks and jackd's log; on
@@ -282,3 +376,8 @@ the opt-in does, and run the plugin benchmark with `--stack jack2` and then `--s
 passes above. Each run writes one JSON document per stack; comparing the two gives the lines of the CSV. H1 and H2
 are that benchmark's own hosts, H3 and H4 Zynthian's mod-host and jalv. The benchmark's scripts, the comparison and the
 Zynthian checks are not in this pull request.
+
+On another card, the same A/B in one command: `tools/ab/card-run.sh BENCH OUT [CARD]` runs the benchmark at 48, 96
+and 192 kHz x 128 and 256 frames on the card (`bench-ab.sh rates`), the round trip through a loop cable from output 1
+to input 1 with `jack_iodelay` (`ab-latency.sh`), and Zynthian's start to sound (`ab-features.sh zynthian` with
+`CARD`), then puts the Pi back as it found it.

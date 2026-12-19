@@ -10,6 +10,8 @@
 #               one repeat, no stress
 #     deep      48 kHz/256 on the card, the scenarios that load the Pi most, repeats 3, stress both
 #     floor     48 kHz on the card, pedal7 on H2 at 64 and 32 frames: the lowest buffer each stack holds
+#     rates     the wide pass's scenarios and hosts on the CARD at 48, 96 and 192 kHz (128, 256): for a card that runs
+#               the high rates itself, where wide had to use the dummy driver
 #
 #   env: CARD (hw:M2) PERIODS (3) SCENARIOS HOSTS WINDOW (10)
 #
@@ -33,14 +35,15 @@ cells() {
 	wide) printf '%s\n' "48000 128 card" "48000 256 card" "96000 128 dummy" "96000 256 dummy" "192000 128 dummy" "192000 256 dummy" ;;
 	deep) echo "48000 256 card" ;;
 	floor) printf '%s\n' "48000 64 card" "48000 32 card" ;;
+	rates) printf '%s\n' "48000 128 card" "48000 256 card" "96000 128 card" "96000 256 card" "192000 128 card" "192000 256 card" ;;
 	esac
 }
 
 case $PASS in
-wide) extra=(--scenarios "$SCENARIOS" --hosts "$HOSTS" --repeats 1 --stress none) ;;
+wide | rates) extra=(--scenarios "$SCENARIOS" --hosts "$HOSTS" --repeats 1 --stress none) ;;
 deep) extra=(--scenarios "${DEEP_SCENARIOS:-idle,cvp16,cvc16,pianoteq,pedal7}" --hosts "${DEEP_HOSTS:-H2,H3}" --repeats 3 --stress both) ;;
 floor) extra=(--scenarios pedal7 --hosts H2 --repeats 1 --stress none) ;;
-*) echo "usage: $0 BENCH OUT wide|deep|floor" >&2; exit 2 ;;
+*) echo "usage: $0 BENCH OUT wide|deep|floor|rates" >&2; exit 2 ;;
 esac
 
 n=0

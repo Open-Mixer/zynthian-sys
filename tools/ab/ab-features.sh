@@ -4,6 +4,7 @@
 # with how it was measured. Run on the Pi as root after ab-pi.sh prepare (zynthian and jack2 stopped, lock held).
 #
 #   ab-features.sh [TEST...]     default: all; one line per check on stdout, details in $AB_DIR/features/
+#   env: CARD   the zynthian check's card (default M2, A through jack2.service); set, A is jackd on it through ab-stack.sh
 #
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
@@ -119,10 +120,12 @@ t_engines() { # every engine binary Zynthian starts, standalone on each stack, w
 t_zynthian() { # Zynthian itself on B: the unit with pipewire-jack's libjack, jack2 stopped; boot to its mixer on the device
 	for s in A B; do
 		for i in 1 2 3; do
-			if [ $s = A ]; then
+			if [ $s = A ] && [ -z "${CARD:-}" ]; then
 				systemctl start jack2
+			elif [ $s = A ]; then
+				upA 48000 256 "$CARD" # CARD set: a card jack2.service is not configured for, jackd with its options
 			else
-				upB 48000 256 M2
+				upB 48000 256 "${CARD:-M2}"
 				mkdir -p /run/systemd/system/zynthian.service.d
 				printf '[Service]\nEnvironment=LD_LIBRARY_PATH=%s\nEnvironment=XDG_RUNTIME_DIR=%s\nEnvironment=PIPEWIRE_RUNTIME_DIR=%s\n' \
 					"$LD_LIBRARY_PATH" "$XDG_RUNTIME_DIR" "$PIPEWIRE_RUNTIME_DIR" > /run/systemd/system/zynthian.service.d/ab.conf
@@ -141,7 +144,7 @@ t_zynthian() { # Zynthian itself on B: the unit with pipewire-jack's libjack, ja
 			journalctl -u zynthian --since "@$((t0 / 1000000000))" --no-pager > "$D/zynthian-$s-$i.journal" 2>&1
 			say "zynthian $s run $i: mixer on the device $ok in $(( (t1 - t0) / 1000000 )) ms; active $(systemctl is-active zynthian); clients: $(jack_lsp 2>/dev/null | cut -d: -f1 | sort -u | tr '\n' ' '); connections: $(grep -c '^ ' "$D/zynthian-$s-$i.connections"); journal errors: $(grep -iE 'error|exception|traceback' "$D/zynthian-$s-$i.journal" | grep -vc '(EE) error, (NI)')"
 			systemctl stop zynthian
-			if [ $s = A ]; then systemctl stop jack2; else
+			if [ $s = A ] && [ -z "${CARD:-}" ]; then systemctl stop jack2; elif [ $s = A ]; then down; else
 				rm -f /run/systemd/system/zynthian.service.d/ab.conf
 				systemctl daemon-reload
 				down
