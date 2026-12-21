@@ -5,8 +5,9 @@
 # that running the update again changes nothing.
 #
 # Container only: it rewrites /zynthian/config, /etc/omx and /etc/systemd.
-# Needs debian:trixie (arm64 in CI; the refusal below is checked only where the machine is not arm64) with openmixer-release and the packages
-# config/openmixer-packages lists installed, and this tree copied to
+# Needs debian:trixie (arm64 in CI; the refusal below is checked only where the machine is not arm64) with openmixer-release, the packages
+# config/openmixer-packages lists and those of config/openmixer-packages-optional
+# the cell serves (scripts/omx-packages.sh) installed, and this tree copied to
 # /zynthian/zynthian-sys:
 #
 #   podman run --rm -v $PWD:/src:ro <image> bash -c \
@@ -18,7 +19,10 @@ CONFIG_DIR=/zynthian/config
 ENVARS="$CONFIG_DIR/zynthian_envars.sh"
 PHD_CONF="$CONFIG_DIR/plugin-hostd.conf"
 QUALIFY_CONF=/etc/omx/qualify.conf
-PACKAGES="openmixer-release $(sed 's/#.*//' "$SYS_DIR/config/openmixer-packages" | xargs)"
+# shellcheck source=../scripts/omx-packages.sh
+. "$SYS_DIR/scripts/omx-packages.sh"
+optional=$(omx_packages_optional_served)
+PACKAGES="openmixer-release $(omx_packages_required)${optional:+ $optional}"
 PIANOTEQ_DIR=/zynthian/zynthian-sw/pianoteq/arm-64bit
 
 fails=0

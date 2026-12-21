@@ -1,12 +1,15 @@
 # The OpenMixer packages a Zynthian installs, one per line: scripts/recipes/install_openmixer.sh
-# installs them and tests/default-install-check.sh checks them. python3-plugin-hostd-protocol
-# is the client zynthian-ui imports at its start; plugin-hostd does not depend on it. python3-omx-contract
-# carries omx-contract's readers it imports (omx_contract.scale, omx_contract.catalog). libomxdsp-view0 is
-# omx-dsp's meter view door the plugin panel draws its meters through, and omx-rta-read the reader of the RTA
-# spectrum under a curve: zynthian-ui loads each when it draws, and no package here depends on them (#56).
-# The control-surface libraries: libsurface-mackie0 (libsurface's motor-fader behaviour over libmackie's Mackie
-# Control codec) is what zynthian-ui's Mackie Control driver loads for an X-Touch or MCU; libsurface-diginet0
-# (over libdiginet) drives a Control|24. zynthian-ui loads them when a surface is connected; nothing depends on them.
+# installs them and tests/default-install-check.sh checks them, both through scripts/omx-packages.sh.
+# Every name here is REQUIRED: the channel serves each for trixie arm64, and apt installs the list in
+# one call, which fails whole on the first name apt does not know. A package the channel may not serve
+# yet goes to config/openmixer-packages-optional instead (owner 2026-12-22: the control-surface
+# libraries), installed only where the cell serves it.
+# python3-plugin-hostd-protocol is the client zynthian-ui imports at its start; plugin-hostd does not
+# depend on it. python3-omx-contract carries omx-contract's readers it imports (omx_contract.scale,
+# omx_contract.catalog). libomxdsp-view0 is omx-dsp's meter view door the plugin panel draws its meters
+# through, and omx-rta-read the reader of the RTA spectrum under a curve: zynthian-ui loads each when
+# it draws, and no package here depends on them (#56). libdiginet0 and libdiginet-transport0 carry the
+# Control|24's protocol; libsurface-diginet0 (optional) drives the desk over them.
 plugin-hostd
 omx-clap-host
 omx-plugins
@@ -16,9 +19,5 @@ python3-plugin-hostd-protocol
 python3-omx-contract
 libomxdsp-view0
 omx-rta-read
-libmackie0
-libsurface0
-libsurface-mackie0
 libdiginet0
 libdiginet-transport0
-libsurface-diginet0

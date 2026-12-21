@@ -1,0 +1,14 @@
+# The OpenMixer packages a Zynthian installs WHEN THE CHANNEL SERVES THEM, one per line (owner ruling
+# 2026-12-22: the control-surface libraries are an optional set, installed only where served; libsurface
+# stays out of the Zynthian set). scripts/omx-packages.sh asks apt-cache policy for each name and
+# installs those with a candidate; a name the cell does not serve is skipped, saying so, and never
+# fails the install: apt installs a list in one call, and one unknown name fails the whole call
+# (zynthian-sys#113: the fork's arm64 CI installed nothing because libsurface0 was in the required list).
+# libmackie0 is the Mackie Control codec; libsurface0 the motor-fader behaviour, libsurface-mackie0 its
+# Mackie module (what zynthian-ui's Mackie Control driver loads for an X-Touch or MCU) and
+# libsurface-diginet0 its Control|24 module over libdiginet0 (required). zynthian-ui loads them when a
+# surface is connected; nothing depends on them.
+libmackie0
+libsurface0
+libsurface-mackie0
+libsurface-diginet0

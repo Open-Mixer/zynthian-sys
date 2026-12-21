@@ -47,6 +47,10 @@ jobs:
         run: tests/plugin-hostd-ready-check.sh
       - name: The install recipe adds the plugin engine and the backend to an existing zynthian_envars.sh
         run: tests/install-openmixer-check.sh
+      - name: The recipe installs the required list whole and each optional package only where the cell serves it
+        run: tests/omx-packages-optional-check.sh
+      - name: The package lists' reader and its check pass shellcheck (warnings and errors)
+        run: shellcheck -S warning scripts/omx-packages.sh tests/omx-packages-optional-check.sh
       - name: The guitar rack example names only plugins of the bundle the recipe installs, each control a port in range
         run: tests/guitar-rack-example-check.sh
       - name: The update installs the native engines' LV2 forms, ZynAddSubFX LV2 from Debian and held, setBfree's b_synth
@@ -135,11 +139,14 @@ jobs:
           staging: 'true'
           devel-channel: ${{ env.OMX_DEVEL_CHANNEL }}
           devel-base: ${{ env.OMX_DEVEL_BASE }}
-      - name: The recipe's packages are installed
+      - name: The recipe's packages are installed (the optional ones where this cell serves them)
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends openmixer-release $(sed 's/#.*//' config/openmixer-packages | xargs)
-          dpkg-query -W openmixer-release $(sed 's/#.*//' config/openmixer-packages | xargs)
+          required=$(scripts/omx-packages.sh required)
+          optional=$(scripts/omx-packages.sh optional-served)
+          apt-get install -y -qq --no-install-recommends openmixer-release $required
+          for p in $optional; do apt-get install -y -qq --no-install-recommends "$p"; done
+          dpkg-query -W openmixer-release $required $optional
       - name: The UI looks are what the installed omx-panel generates from its skins (a hand edit is red)
         run: tests/ui-looks-generated-check.sh
       - name: After a new image's setup, OpenMixer is the default; running the update again changes nothing

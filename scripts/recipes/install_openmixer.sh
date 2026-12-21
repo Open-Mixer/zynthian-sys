@@ -8,10 +8,13 @@
 #   signing key and one apt source per Debian release), at 1-11 or later: that
 #   release adds the testing source, disabled (/etc/apt/sources.list.d/
 #   openmixer-testing.sources); the recipe never enables or disables it;
-# - the packages config/openmixer-packages lists: plugin-hostd and its Python
-#   client, omx-clap-host (with omx-clap-scan), omx-plugins, omx-panel,
-#   plugin-qualify and the control-surface libraries (libmackie, libsurface
-#   and its Mackie and Control|24 modules, libdiginet);
+# - the packages config/openmixer-packages lists (plugin-hostd and its Python
+#   client, omx-clap-host with omx-clap-scan, omx-plugins, omx-panel,
+#   plugin-qualify, libdiginet), and of config/openmixer-packages-optional
+#   (the control-surface libraries: libmackie, libsurface and its Mackie and
+#   Control|24 modules) those the channel serves, read through
+#   scripts/omx-packages.sh; an optional package not served is skipped, saying
+#   so, and --upgrade installs it once the channel serves it;
 # - ZYNTHIAN_PLUGIN_ENGINE and ZYNTHIAN_MODHOST_BACKEND (plugin-hostd) added to an
 #   existing zynthian_envars.sh;
 # - /zynthian/config/plugin-hostd.conf, from config/plugin-hostd.conf, when the
@@ -49,7 +52,9 @@
 
 ZYNTHIAN_CONFIG_DIR=${ZYNTHIAN_CONFIG_DIR:-/zynthian/config}
 ZYNTHIAN_SYS_DIR=${ZYNTHIAN_SYS_DIR:-/zynthian/zynthian-sys}
-PACKAGES=$(sed 's/#.*//' "$ZYNTHIAN_SYS_DIR/config/openmixer-packages" | xargs)
+# shellcheck source=../omx-packages.sh
+. "$ZYNTHIAN_SYS_DIR/scripts/omx-packages.sh"
+PACKAGES=$(omx_packages_required)
 ENVARS="$ZYNTHIAN_CONFIG_DIR/zynthian_envars.sh"
 DONE_FILE="$ZYNTHIAN_CONFIG_DIR/openmixer-defaults"
 PHD_CONF="$ZYNTHIAN_CONFIG_DIR/plugin-hostd.conf"
@@ -170,6 +175,19 @@ done
 missing=${missing# }
 
 if [ "$failed" = 0 ] && { [ "$upgrade" = 1 ] || { [ -n "$missing" ] && ! is_done packages; }; }; then
+	if ! apt-get -y update; then
+		note "the OpenMixer packages did not install (apt-get update failed): the next run tries again"
+		failed=1
+	fi
+fi
+if [ "$failed" = 0 ] && { [ "$upgrade" = 1 ] || { [ -n "$missing" ] && ! is_done packages; }; }; then
+	# the optional packages this cell serves join the list; the others are said and skipped (one unknown
+	# name fails a whole apt call, and the channel serves the control-surface libraries on no arm64 cell yet)
+	optional=$(omx_packages_optional_served)
+	PACKAGES="$PACKAGES${optional:+ $optional}"
+	for p in $optional; do
+		is_installed "$p" || missing="$missing $p"
+	done
 	declare -A before
 	for p in $PACKAGES; do before[$p]=$(is_installed "$p" && version_of "$p"); done
 	# --upgrade takes them all to the newest; otherwise only the missing ones are installed
@@ -177,7 +195,7 @@ if [ "$failed" = 0 ] && { [ "$upgrade" = 1 ] || { [ -n "$missing" ] && ! is_done
 	[ "$upgrade" = 1 ] && todo=$PACKAGES
 	echo "Installing OpenMixer packages: $todo ..."
 	# shellcheck disable=SC2086
-	if apt-get -y update && apt-get "${APT_OPTS[@]}" install $todo; then
+	if apt-get "${APT_OPTS[@]}" install $todo; then
 		for p in $PACKAGES; do
 			now=$(version_of "$p")
 			if [ -z "${before[$p]}" ]; then
