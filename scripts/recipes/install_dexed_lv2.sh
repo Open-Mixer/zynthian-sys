@@ -6,8 +6,6 @@ if [ -d "dexed.lv2" ]; then
 fi
 
 git clone https://github.com/dcoredump/dexed.lv2
-# Dexed's engine pointer starts uninitialised: a crash on the first note when the heap is not clean
-git -C dexed.lv2 apply "$ZYNTHIAN_RECIPE_DIR/patches/dexed-controllers-core-null.patch" || exit 1
 cd dexed.lv2/src || exit 1
 # Replace "lvtk-plugin-2" by "lvtk-plugin-1" in Makefile: lvtk 1's plugin library holds lv2_descriptor
 # ("lvtk-1" is the headers only, and builds a dexed.so that no host can load)
