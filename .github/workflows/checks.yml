@@ -1,0 +1,40 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # Nothing is executed. A file is a shell script if its first line says so or its name ends with .sh
+      - name: Syntax of the shell scripts
+        run: |
+          failed=0; n=0
+          while IFS= read -r -d '' f; do
+            [ -f "$f" ] && [ ! -L "$f" ] || continue
+            line=$(head -c 100 "$f" | tr -d '\0' | head -n 1)
+            if [[ "$f" == *.sh || "$line" =~ ^#!.*[/\ ](ba)?sh([[:space:]]|$) ]]; then
+              n=$((n + 1))
+              bash -n "$f" || { echo "::error file=$f::Syntax error"; failed=1; }
+            fi
+          done < <(git ls-files -z)
+          echo "$n scripts checked"
+          exit $failed
+
+      - name: Syntax of the Python scripts
+        run: |
+          git ls-files -z '*.py' | xargs -0 python3 -c '
+          import ast, sys
+          failed = 0
+          for path in sys.argv[1:]:
+              try:
+                  ast.parse(open(path, "rb").read(), path)
+              except SyntaxError as e:
+                  print(f"::error file={path},line={e.lineno}::{e.msg}")
+                  failed = 1
+          print(len(sys.argv) - 1, "scripts checked")
+          sys.exit(failed)'
