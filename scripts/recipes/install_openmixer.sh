@@ -11,7 +11,8 @@
 # - the packages config/openmixer-packages lists: plugin-hostd and its Python
 #   client, omx-clap-host (with omx-clap-scan), omx-plugins, omx-panel,
 #   plugin-qualify and the control-surface libraries (libmackie, libsurface
-#   and its Mackie and Control|24 modules, libdiginet);
+#   and its Mackie and Control|24 modules, libdiginet). A name the channel does
+#   not serve yet is left out and named in a note; the next run asks again;
 # - ZYNTHIAN_PLUGIN_ENGINE and ZYNTHIAN_MODHOST_BACKEND (plugin-hostd) added to an
 #   existing zynthian_envars.sh;
 # - /zynthian/config/plugin-hostd.conf, from config/plugin-hostd.conf, when the
@@ -163,6 +164,11 @@ if [ "$failed" = 0 ] && is_installed openmixer-release; then
 	fi
 fi
 
+# apt has a version of the package to install
+has_candidate() {
+	LC_ALL=C apt-cache policy "$1" | grep -q '^  Candidate: [^(]'
+}
+
 missing=""
 for p in $PACKAGES; do
 	is_installed "$p" || missing="$missing $p"
@@ -175,10 +181,31 @@ if [ "$failed" = 0 ] && { [ "$upgrade" = 1 ] || { [ -n "$missing" ] && ! is_done
 	# --upgrade takes them all to the newest; otherwise only the missing ones are installed
 	todo=$missing
 	[ "$upgrade" = 1 ] && todo=$PACKAGES
-	echo "Installing OpenMixer packages: $todo ..."
+	# apt-get update exits 0 when a source did not answer: Error-Mode=any tells
+	# an index just read, whose word on what is served counts, from an old or
+	# absent one. The plain update decides, as before, whether to go on.
+	index_read=1
+	updated=1
+	if ! apt-get -y -o APT::Update::Error-Mode=any update; then
+		index_read=0
+		apt-get -y update || updated=0
+	fi
+	# apt refuses the whole command for one name it has no candidate for: such a
+	# name is left out of it and named in the report
+	unserved=""
+	if [ "$updated" = 1 ]; then
+		served=""
+		for p in $todo; do
+			if has_candidate "$p"; then served="$served $p"; else unserved="$unserved $p"; fi
+		done
+		todo=${served# }
+		unserved=${unserved# }
+	fi
+	[ -n "$todo" ] && echo "Installing OpenMixer packages: $todo ..."
 	# shellcheck disable=SC2086
-	if apt-get -y update && apt-get "${APT_OPTS[@]}" install $todo; then
+	if [ "$updated" = 1 ] && { [ -z "$todo" ] || apt-get "${APT_OPTS[@]}" install $todo; }; then
 		for p in $PACKAGES; do
+			is_installed "$p" || continue
 			now=$(version_of "$p")
 			if [ -z "${before[$p]}" ]; then
 				change "installed $p $now"
@@ -186,9 +213,23 @@ if [ "$failed" = 0 ] && { [ "$upgrade" = 1 ] || { [ -n "$missing" ] && ! is_done
 				change "upgraded $p ${before[$p]} -> $now"
 			fi
 		done
-		mark_done packages
+		# A name the channel does not serve is not a failure of this device: the
+		# steps below go on and the exit status stays 0 (the image build stops on
+		# any other). The step is not done then, so the next run asks again.
+		if [ -z "$unserved" ]; then
+			mark_done packages
+		else
+			[ -f "$DONE_FILE" ] && sed -i '/^packages$/d' "$DONE_FILE"
+			if [ "$index_read" = 1 ]; then
+				note "not served by the package channel yet, left out: $unserved (the next run tries again)"
+			else
+				note "a package source did not answer and apt has no version of: $unserved (the next run tries again)"
+				failed=1
+			fi
+		fi
 	else
 		note "the OpenMixer packages did not install: the next run tries again"
+		[ -n "$unserved" ] && note "apt has no version of, left out: $unserved"
 		failed=1
 	fi
 elif [ -z "$missing" ]; then

@@ -27,7 +27,7 @@ The system setup scripts install `openmixer-release` with the other repositories
 $ZYNTHIAN_RECIPE_DIR/install_openmixer.sh
 ```
 
-It adds the repository if missing and installs the missing packages, so running it again is safe; `--upgrade` also upgrades them. `scripts/update_system_image.sh` runs it with `--upgrade`, so an updated image carries the newest versions.
+It adds the repository if missing and installs the missing packages, so running it again is safe; `--upgrade` also upgrades them. A package of the list the channel does not serve yet is left out and named in the report, and the next run asks for it again. `scripts/update_system_image.sh` runs it with `--upgrade`, so an updated image carries the newest versions.
 
 The first `openmixer-release` is fetched by `scripts/omx-fetch-release.sh`, which installs nothing unless the package is the newest one in the channel's index for this Debian release, and that index is signed by a key in `keys/openmixer-archive-keyring.asc`. apt does not check the signature of a local `.deb`, so this check stands in for one until the package has installed the key.
 
