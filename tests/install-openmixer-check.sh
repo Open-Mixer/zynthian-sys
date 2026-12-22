@@ -6,6 +6,8 @@
 # ZYNTHIAN_MODHOST_BACKEND to a zynthian_envars.sh it finds (a stock device);
 # it does not change a plugin-hostd.conf it finds, nor rewrite lv2_worker; it enables
 # the qualification sync units whenever plugin-qualify is installed.
+# A name on config/openmixer-packages that the channel does not serve yet is left
+# out of the install and named; a real apt failure still fails.
 #
 # Container only (it writes /etc/tmpfiles.d), as root:
 #
@@ -41,7 +43,7 @@ recipe() {
 		TESTING_SOURCE="$work/openmixer-testing.sources" \
 		ZYNTHIAN_SYS_DIR=$SYS ZYNTHIAN_CONFIG_DIR=$work/config ZYNTHIAN_MY_DATA_DIR=$work/my-data \
 		QUALIFY_CONF=$work/qualify.conf OMX_PANEL_BASE=${OMX_PANEL_BASE:-$work/no-base} \
-		"$SYS/scripts/recipes/install_openmixer.sh" >"$work/recipe.log" 2>&1
+		"${RECIPE:-$SYS/scripts/recipes/install_openmixer.sh}" "$@" >"$work/recipe.log" 2>&1
 	echo $? >"$work/recipe.rc"
 }
 fresh() {
@@ -186,6 +188,115 @@ sed -i '/^examples$/d' "$work/config/openmixer-defaults"
 recipe
 check "an example of that name already in the bank stays (the user's edit)" grep -q '"edited"' "$bank/$(basename "$first")"
 check "and the report says it was kept" grep -q "kept: one of that name is in" "$work/recipe.log"
+
+echo "== a name the channel does not serve yet: apt refuses a whole command for one such name"
+# apt with a served list (one name per line) and an installed list; every other package tool answers as above
+installed=$work/installed
+served=$work/served
+stub apt-cache '[ "$1" = policy ] || exit 2
+if grep -qx "$2" "'"$installed"'"; then printf "%s:\n  Installed: 1.0\n  Candidate: 1.0\n" "$2"
+elif grep -qx "$2" "'"$served"'"; then printf "%s:\n  Installed: (none)\n  Candidate: 1.0\n" "$2"
+elif [ -n "$KNOWN_NOT_SERVED" ]; then printf "%s:\n  Installed: (none)\n  Candidate: (none)\n" "$2"; fi'
+stub dpkg-query 'p=${!#}
+case "$p" in openmixer-release|jackd2|fonts-inter) ;; *) grep -qx "$p" "'"$installed"'" || exit 1 ;; esac
+case "$*" in *Status*) printf "install ok installed" ;; *openmixer-release*) printf 1-11 ;; *) printf 1.0 ;; esac'
+stub apt-get 'echo "$*" >>"$APT_LOG"
+case " $* " in
+*" update "*) case "$UPDATE_FAILS $*" in "any "*Error-Mode=any*|"hard "*) exit 100 ;; esac; exit 0 ;;
+*" install "*) ;;
+*) exit 0 ;;
+esac
+names=$(sed "s/.* install //" <<<"$*")
+for p in $names; do
+	case "$p" in jackd2|libjack*|openmixer-release|/*) continue ;; esac
+	grep -qx "$p" "'"$served"'" || { echo "E: Unable to locate package $p" >&2; exit 100; }
+	[ "$p" = "$BROKEN" ] && { echo "E: Unable to correct problems, you have held broken packages." >&2; exit 100; }
+done
+for p in $names; do echo "$p" >>"'"$installed"'"; done'
+
+names=$(sed 's/#.*//' "$SYS/config/openmixer-packages" | xargs)
+# the last name of the list and one in its middle: a rule that knows only the last or the first is red
+set -- $names
+gone_last=${!#}
+gone_mid=${7}
+rest=$(tr ' ' '\n' <<<"$names" | grep -vx -e "$gone_last" -e "$gone_mid" | xargs)
+channel() { fresh; : >"$installed"; tr ' ' '\n' <<<"$1" >"$served"; }
+# the names of each install command of the list's packages, one command a line
+list_installs() { grep ' install ' "$work/apt.log" | sed 's/.* install //' | grep -E "(^| )($(tr ' ' '|' <<<"$names"))( |\$)"; }
+has_all() { local p; for p in $1; do grep -qx "$p" "$installed" || return 1; done; }
+packages_done() { grep -qx packages "$work/config/openmixer-defaults"; }
+note_of() { grep "^  note: .*$1" "$work/recipe.log"; }
+
+channel "$names"
+recipe
+check "all served: one install command, the whole list" test "$(list_installs)" = "$names"
+check "all served: one apt index update before it" test "$(sed '/ install .*'"${names%% *}"'/q' "$work/apt.log" | grep -c ' update$')" = 1
+check "all served: exit 0, the step done, no name left out" \
+	bash -c '[ "$1" = 0 ] && grep -qx packages "$2" && ! grep -q "left out\|no version of" "$3"' _ "$(cat "$work/recipe.rc")" "$work/config/openmixer-defaults" "$work/recipe.log"
+
+# what the recipe does with two names missing, as a function: the sabotage arm runs it too
+unserved_arm() {
+	channel "$rest"
+	recipe
+	has_all "$rest" && [ "$(list_installs)" = "$rest" ] &&
+		[ "$(note_of 'left out' | wc -l)" = 1 ] && note_of 'left out' | grep -q " $gone_mid $gone_last "
+}
+for known in "" 1; do
+	export KNOWN_NOT_SERVED=$known
+	what="$gone_mid and $gone_last ${known:+known to apt with no candidate}${known:-unknown to apt}"
+	what=${what%1}
+	check "$what: every other name is installed in one command, one note names both" unserved_arm
+	check "$what: exit 0 (the image build stops on any other)" test "$(cat "$work/recipe.rc")" = 0
+	check "$what: neither is reported as installed" bash -c '! grep -Eq "^  installed ($1|$2) " "$3"' _ "$gone_mid" "$gone_last" "$work/recipe.log"
+	check "$what: the jackd2 pin step still runs" test -s "$work/apt-pin"
+	check "$what: the step is not marked done" bash -c '! grep -qx packages "$1"' _ "$work/config/openmixer-defaults"
+done
+unset KNOWN_NOT_SERVED
+: >"$work/apt.log"
+recipe
+check "run again, still not served: named again, no install command for them" \
+	bash -c '[ -z "$1" ] && grep -q "left out: $2 $3 " "$4"' _ "$(list_installs)" "$gone_mid" "$gone_last" "$work/recipe.log"
+tr ' ' '\n' <<<"$names" >"$served"
+: >"$work/apt.log"
+recipe
+check "once served, the next run installs them, and only them" test "$(list_installs)" = "$gone_mid $gone_last"
+check "and the step is done" packages_done
+channel "$rest"
+echo packages >"$work/config/openmixer-defaults"
+recipe --upgrade
+check "--upgrade: the others in one command, both named, exit 0" \
+	bash -c '[ "$1" = "$2" ] && grep -q "left out: $3 $4 " "$5" && [ "$6" = 0 ]' _ "$(list_installs)" "$rest" "$gone_mid" "$gone_last" "$work/recipe.log" "$(cat "$work/recipe.rc")"
+check "--upgrade: a step done before is open again, so a plain run asks too" bash -c '! grep -qx packages "$1"' _ "$work/config/openmixer-defaults"
+
+echo "== a real failure is still a failure"
+failed_as_before() { [ "$(cat "$work/recipe.rc")" = 1 ] && ! packages_done && [ ! -e "$work/apt-pin" ]; }
+channel "$names"
+BROKEN=$gone_mid recipe
+check "a dependency error: exit 1, the step not done, the jackd2 step skipped" failed_as_before
+check "and the report says it" note_of "the OpenMixer packages did not install"
+channel "$rest"
+BROKEN=${rest%% *} recipe
+check "a dependency error with names not served too: exit 1, and they are named" \
+	bash -c '[ "$1" = 1 ] && grep -q "note: .*left out: $2 $3" "$4"' _ "$(cat "$work/recipe.rc")" "$gone_mid" "$gone_last" "$work/recipe.log"
+channel "$names"
+UPDATE_FAILS=hard recipe
+check "apt-get update fails: exit 1, no install command" bash -c '[ "$1" = 1 ] && [ -z "$2" ]' _ "$(cat "$work/recipe.rc")" "$(list_installs)"
+channel ""
+UPDATE_FAILS=any recipe
+check "no answer from the channel and no index (apt-get update itself exits 0): exit 1, never 'not served'" \
+	bash -c '[ "$1" = 1 ] && ! grep -q "not served by" "$2"' _ "$(cat "$work/recipe.rc")" "$work/recipe.log"
+check "and the names are in the note" note_of "did not answer .*$gone_mid .*$gone_last "
+channel "$names"
+UPDATE_FAILS=any recipe
+check "another source does not answer, the list has candidates: installed, exit 0, as before" \
+	bash -c '[ "$1" = "$2" ] && [ "$3" = 0 ]' _ "$(list_installs)" "$names" "$(cat "$work/recipe.rc")"
+
+echo "== sabotage: the recipe with every name taken as served"
+sed 's/if has_candidate "$p"; then/if true; then/' "$SYS/scripts/recipes/install_openmixer.sh" >"$work/sabotaged.sh"
+chmod +x "$work/sabotaged.sh"
+check "the sabotage changed the recipe" bash -c '! cmp -s "$1" "$2"' _ "$SYS/scripts/recipes/install_openmixer.sh" "$work/sabotaged.sh"
+sabotaged() { RECIPE=$work/sabotaged.sh unserved_arm; }
+if sabotaged; then bad "sabotaged, the arm still passes: it proves nothing"; else ok "sabotaged, nothing of the list installs ($(wc -l <"$installed") names) and the arm is red"; fi
 
 [ "$fails" = 0 ] && echo "install-openmixer: all checks passed" || echo "install-openmixer: $fails checks failed"
 exit "$fails"
