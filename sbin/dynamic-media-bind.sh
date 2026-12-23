@@ -83,6 +83,8 @@ case "$ACTION" in
                     configured_target="${TARGET_MAP[$ext_folder]}"
 
                     if [ "$target_path" = "$configured_target" ]; then
+                        # Another device was removed: the disk behind this bind is still there
+                        [ -e "/sys/dev/block/$(echo "$line" | awk '{print $3}')" ] && continue
                         if mountpoint -q "$target_path"; then
                             echo "Severing internal bind link on target: $target_path"
                             umount -l -f "$target_path" 2>/dev/null
