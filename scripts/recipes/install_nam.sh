@@ -6,7 +6,7 @@ cd $ZYNTHIAN_PLUGINS_SRC_DIR
 
 # DSP plugin
 
-if [-d "neural-amp-modeler-lv2"]; then
+if [ -d "neural-amp-modeler-lv2" ]; then
   rm -rf "neural-amp-modeler-lv2"
 fi
 
@@ -15,14 +15,15 @@ cd neural-amp-modeler-lv2/build
 cmake .. -DCMAKE_BUILD_TYPE="Release" 
 make -j4
 
+rm -rf $nam_lv2_path
 mv ./neural_amp_modeler.lv2 $nam_lv2_path
 
-cd ..
+cd ../..
 rm -rf "neural-amp-modeler-lv2"
 
 # UI plugin
 
-if [-d "neural-amp-modeler-ui"]; then
+if [ -d "neural-amp-modeler-ui" ]; then
   rm -rf "neural-amp-modeler-ui"
 fi
 

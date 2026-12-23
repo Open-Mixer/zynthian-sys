@@ -3,7 +3,7 @@
 cd $ZYNTHIAN_PLUGINS_SRC_DIR
 
 
-if [ -d "ripplerx"]; then
+if [ -d "ripplerx" ]; then
 	rm -rf "ripplerx"
 fi
 
