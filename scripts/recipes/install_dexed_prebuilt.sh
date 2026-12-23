@@ -1,10 +1,11 @@
 #!/bin/bash
+set -e  # a failed download must not remove the installed plugin
 
 BASE_URL_DOWNLOAD="https://os.zynthian.org/plugins/aarch64"
 
 cd $ZYNTHIAN_PLUGINS_DIR
 
-wget "$BASE_URL_DOWNLOAD/dexed.tar.xz"
+wget -O "dexed.tar.xz" "$BASE_URL_DOWNLOAD/dexed.tar.xz"
 tar xfv "dexed.tar.xz"
 rm -f "dexed.tar.xz"
 

@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e  # a failed download must not remove the installed plugin
 
 BASE_DOWNLOAD_URL="https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.1.0"
 
@@ -17,7 +18,7 @@ else
 fi
 
 cd $ZYNTHIAN_PLUGINS_DIR || exit 1
-wget "$BASE_DOWNLOAD_URL/$FILENAME"
+wget -O "$FILENAME" "$BASE_DOWNLOAD_URL/$FILENAME"
 if [ ! -f "$FILENAME" ]; then
     exit 1
 fi
@@ -34,7 +35,7 @@ rm -f "$FILENAME"
 #FILENAME="ob-xf-assets-2026-11-17-e03452f.zip"
 FILENAME="ob-xf-assets-v1.1.0.zip"
 cd "/usr/local/share" || exit 1
-wget "$BASE_DOWNLOAD_URL/$FILENAME"
+wget -O "$FILENAME" "$BASE_DOWNLOAD_URL/$FILENAME"
 if [ ! -f "$FILENAME" ]; then
     exit 1
 fi
